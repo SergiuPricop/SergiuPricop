@@ -83,6 +83,14 @@ class Destination(BaseModel):
     image_url: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class FlightSelection(BaseModel):
+    flight_id: str
+    selected: bool = False
+
+class HotelSelection(BaseModel):
+    hotel_id: str
+    selected: bool = False
+
 class TripSuggestion(BaseModel):
     destination: Destination
     flights: List[FlightOffer]
@@ -90,6 +98,12 @@ class TripSuggestion(BaseModel):
     weather: Optional[WeatherInfo]
     estimated_total_cost: float
     days_available: int
+    
+class BookingRequest(BaseModel):
+    destination_id: str
+    selected_flight_id: Optional[str] = None
+    selected_hotel_id: Optional[str] = None
+    user_email: Optional[str] = None
 
 # Sample destinations data
 SAMPLE_DESTINATIONS = [
