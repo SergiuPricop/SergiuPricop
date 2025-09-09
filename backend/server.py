@@ -367,6 +367,11 @@ async def get_random_destination(preferences: TravelPreferences):
         destination_data = random.choice(suitable_destinations)
         destination = Destination(**destination_data)
         
+        # Get a beautiful image for the destination
+        image_url = await get_destination_image(destination.city, destination.country)
+        if image_url:
+            destination.image_url = image_url
+        
         # Use provided dates or defaults
         departure_date = preferences.departure_date
         if not departure_date:
