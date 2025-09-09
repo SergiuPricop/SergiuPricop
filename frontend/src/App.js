@@ -257,12 +257,12 @@ function App() {
               <div className="space-y-2">
                 <Label htmlFor="budget" className="text-sm font-medium flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-green-600" />
-                  Total Budget (USD)
+                  Total Budget (GBP)
                 </Label>
                 <Input
                   id="budget"
                   type="number"
-                  placeholder="e.g., 2000"
+                  placeholder="e.g., 1500"
                   value={formData.budget}
                   onChange={(e) => handleInputChange('budget', e.target.value)}
                   className="border-blue-200 focus:border-blue-500"
