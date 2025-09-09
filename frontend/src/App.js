@@ -36,6 +36,8 @@ function App() {
   const [userEmail, setUserEmail] = useState('');
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
+  const [bookingConfirmation, setBookingConfirmation] = useState(null);
+  const [showSummary, setShowSummary] = useState(false);
 
   // Auto-detect location on component mount
   useEffect(() => {
