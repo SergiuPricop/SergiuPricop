@@ -825,19 +825,64 @@ function App() {
                       </div>
                     </div>
 
-                    {/* Total Cost */}
-                    <div className="border-t pt-4">
-                      <div className="flex justify-between items-center text-xl font-bold">
-                        <span>Total Trip Cost:</span>
-                        <span className="text-amber-600">
-                          {formatPrice(
-                            selectedFlight.price + selectedHotel.price * tripSuggestion.days_available,
-                            'GBP'
-                          )}
-                        </span>
-                      </div>
-                      <div className="text-sm text-gray-500 mt-1">
-                        Flight + {tripSuggestion.days_available} nights accommodation
+                    {/* Budget Breakdown */}
+                    <div className="border-t pt-4 space-y-3">
+                      <div className="text-lg font-semibold text-gray-900">Budget Breakdown:</div>
+                      
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span>Flight:</span>
+                          <span>{formatPrice(selectedFlight.price, 'GBP')}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Hotel ({tripSuggestion.days_available} nights):</span>
+                          <span>{formatPrice(selectedHotel.price * tripSuggestion.days_available, 'GBP')}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Daily expenses ({tripSuggestion.days_available} days):</span>
+                          <span>{formatPrice(tripSuggestion.destination.average_cost_per_day * 0.79 * tripSuggestion.days_available, 'GBP')}</span>
+                        </div>
+                        <div className="border-t pt-2 flex justify-between items-center text-xl font-bold">
+                          <span>Total Cost:</span>
+                          <span className="text-amber-600">
+                            {formatPrice(
+                              selectedFlight.price + 
+                              selectedHotel.price * tripSuggestion.days_available + 
+                              (tripSuggestion.destination.average_cost_per_day * 0.79 * tripSuggestion.days_available),
+                              'GBP'
+                            )}
+                          </span>
+                        </div>
+                        
+                        {/* Budget Status */}
+                        {(() => {
+                          const totalCost = selectedFlight.price + 
+                                          selectedHotel.price * tripSuggestion.days_available + 
+                                          (tripSuggestion.destination.average_cost_per_day * 0.79 * tripSuggestion.days_available);
+                          const budgetUsed = (totalCost / parseFloat(formData.budget)) * 100;
+                          const isOverBudget = totalCost > parseFloat(formData.budget);
+                          
+                          return (
+                            <div className={`p-3 rounded-lg ${isOverBudget ? 'bg-red-50 border border-red-200' : 'bg-green-50 border border-green-200'}`}>
+                              <div className="flex justify-between items-center text-sm">
+                                <span>Budget Used:</span>
+                                <span className={`font-semibold ${isOverBudget ? 'text-red-700' : 'text-green-700'}`}>
+                                  {budgetUsed.toFixed(1)}% of {formatPrice(parseFloat(formData.budget), 'GBP')}
+                                </span>
+                              </div>
+                              {isOverBudget && (
+                                <div className="text-xs text-red-600 mt-1">
+                                  ⚠️ This selection exceeds your budget by {formatPrice(totalCost - parseFloat(formData.budget), 'GBP')}
+                                </div>
+                              )}
+                              {!isOverBudget && (
+                                <div className="text-xs text-green-600 mt-1">
+                                  ✅ Within budget! You have {formatPrice(parseFloat(formData.budget) - totalCost, 'GBP')} remaining
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
 
