@@ -76,11 +76,11 @@ function App() {
     }
   };
 
-  const formatPrice = (price, currency = 'USD') => {
-    return new Intl.NumberFormat('en-US', {
+  const formatPrice = (price, currency = 'GBP') => {
+    return new Intl.NumberFormat('en-GB', {
       style: 'currency',
-      currency: currency
-    }).format(price);
+      currency: currency === 'EUR' || currency === 'USD' ? 'GBP' : currency
+    }).format(price * (currency === 'EUR' ? 0.85 : currency === 'USD' ? 0.79 : 1)); // Rough conversion rates
   };
 
   const formatDuration = (duration) => {
