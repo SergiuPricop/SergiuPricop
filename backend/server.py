@@ -64,6 +64,7 @@ class HotelOffer(BaseModel):
     rating: Optional[float]
     address: str
     description: Optional[str]
+    image_url: Optional[str] = None
 
 class WeatherInfo(BaseModel):
     temperature: float
