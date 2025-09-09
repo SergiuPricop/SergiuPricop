@@ -451,8 +451,16 @@ async def get_random_destination(preferences: TravelPreferences):
         check_in = departure_date.strftime('%Y-%m-%d')
         check_out = return_date.strftime('%Y-%m-%d')
         
+        # Better city code mapping for hotel search
+        city_code_mapping = {
+            "Paris": "PAR", "Tokyo": "TYO", "London": "LON", "Barcelona": "BCN",
+            "Bangkok": "BKK", "Sydney": "SYD", "Dubai": "DXB", "Rome": "ROM"
+        }
+        
+        city_code = city_code_mapping.get(destination.city, destination.airport_code[:3])
+        
         hotels = await search_hotels(
-            city_code=destination.airport_code[:2] + destination.city[:1],  # Simple city code approximation
+            city_code=city_code,
             check_in=check_in,
             check_out=check_out
         )
