@@ -480,15 +480,32 @@ function App() {
                 <CardHeader className="bg-gradient-to-r from-green-500 to-teal-500 text-white">
                   <CardTitle className="flex items-center gap-2">
                     <Plane className="w-5 h-5" />
-                    Available Flights
+                    Choose Your Flight
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
                   <div className="space-y-4">
                     {tripSuggestion.flights.map((flight, index) => (
-                      <div key={flight.id} className="border border-gray-200 rounded-lg p-4 hover:border-green-300 transition-colors">
+                      <div 
+                        key={flight.id} 
+                        className={`border rounded-lg p-4 cursor-pointer transition-all duration-200 ${
+                          selectedFlight?.id === flight.id 
+                            ? 'border-green-500 bg-green-50 shadow-md' 
+                            : 'border-gray-200 hover:border-green-300 hover:shadow-sm'
+                        }`}
+                        onClick={() => setSelectedFlight(flight)}
+                      >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4">
+                            <div className="flex items-center">
+                              <input
+                                type="radio"
+                                checked={selectedFlight?.id === flight.id}
+                                onChange={() => setSelectedFlight(flight)}
+                                className="w-4 h-4 text-green-600 mr-3"
+                              />
+                            </div>
+                            
                             <div className="text-center">
                               <div className="font-semibold text-gray-900">
                                 {new Date(flight.departure_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
@@ -524,9 +541,12 @@ function App() {
                             <div className="text-2xl font-bold text-green-600">
                               {formatPrice(flight.price, flight.currency)}
                             </div>
-                            <div className="text-sm text-gray-500">
+                            <div className="text-sm text-gray-500 mb-2">
                               {flight.airline}
                             </div>
+                            {selectedFlight?.id === flight.id && (
+                              <Badge className="bg-green-500">Selected</Badge>
+                            )}
                           </div>
                         </div>
                       </div>
