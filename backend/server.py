@@ -333,7 +333,7 @@ async def get_random_destination(preferences: TravelPreferences):
         # Calculate estimated total cost
         flight_cost = min([f.price for f in flights]) if flights else 800
         hotel_cost = min([h.price for h in hotels]) if hotels else 100
-        days = (preferences.return_date - preferences.departure_date).days if preferences.return_date else 3
+        days = (return_date - departure_date).days if return_date else 7
         daily_cost = destination.average_cost_per_day * days
         
         total_cost = flight_cost + hotel_cost + daily_cost
