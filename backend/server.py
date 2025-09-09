@@ -318,8 +318,8 @@ async def get_random_destination(preferences: TravelPreferences):
         )
         
         # Search for hotels
-        check_in = preferences.departure_date.strftime('%Y-%m-%d')
-        check_out = preferences.return_date.strftime('%Y-%m-%d') if preferences.return_date else (preferences.departure_date.replace(day=preferences.departure_date.day + 3)).strftime('%Y-%m-%d')
+        check_in = departure_date.strftime('%Y-%m-%d')
+        check_out = return_date.strftime('%Y-%m-%d')
         
         hotels = await search_hotels(
             city_code=destination.airport_code[:2] + destination.city[:1],  # Simple city code approximation
