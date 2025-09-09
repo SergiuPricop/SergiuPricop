@@ -563,7 +563,8 @@ async def book_trip(booking: BookingRequest):
         }
         
         # Store booking in database (for demonstration)
-        await db.bookings.insert_one(booking_confirmation)
+        booking_dict = dict(booking_confirmation)
+        await db.bookings.insert_one(booking_dict)
         
         return booking_confirmation
         
