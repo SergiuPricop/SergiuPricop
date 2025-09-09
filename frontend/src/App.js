@@ -30,6 +30,10 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [tripSuggestion, setTripSuggestion] = useState(null);
   const [showCalendars, setShowCalendars] = useState({ departure: false, return: false });
+  const [selectedFlight, setSelectedFlight] = useState(null);
+  const [selectedHotel, setSelectedHotel] = useState(null);
+  const [showBookingForm, setShowBookingForm] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
 
   const handleInputChange = (name, value) => {
     setFormData(prev => ({
