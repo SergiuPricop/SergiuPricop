@@ -398,93 +398,140 @@ async def get_weather_info(city: str) -> Optional[WeatherInfo]:
 
 @api_router.post("/random-destination", response_model=TripSuggestion)
 async def get_random_destination(preferences: TravelPreferences):
-    """Get a random destination suggestion based on budget and preferences"""
+    """Get a random destination suggestion that fits within the total budget"""
     try:
-        # Get destinations that fit the budget
-        budget_per_day = preferences.budget / 7  # Assume 7-day trip
-        
-        # Query destinations from database
-        suitable_destinations = await db.destinations.find({
-            "average_cost_per_day": {"$lte": budget_per_day * 1.2}  # Allow 20% buffer
-        }).to_list(length=None)
-        
-        if not suitable_destinations:
-            raise HTTPException(status_code=404, detail="No destinations found within budget")
-        
-        # Convert to Destination objects and pick one randomly
-        import random
-        destination_data = random.choice(suitable_destinations)
-        destination = Destination(**destination_data)
-        
-        # Get a beautiful image for the destination
-        image_url = await get_destination_image(destination.city, destination.country)
-        if image_url:
-            destination.image_url = image_url
+        max_budget = preferences.budget
+        max_attempts = 10  # Try up to 10 destinations to find one within budget
         
         # Use provided dates or defaults
         departure_date = preferences.departure_date
         if not departure_date:
-            # Default to 30 days from now
             from datetime import timedelta
             departure_date = (datetime.now() + timedelta(days=30)).date()
         
         return_date = preferences.return_date
         if not return_date:
-            # Default to 7 days after departure
             from datetime import timedelta
             return_date = departure_date + timedelta(days=7)
-        
-        # Search for flights
-        departure_str = departure_date.strftime('%Y-%m-%d')
-        return_str = return_date.strftime('%Y-%m-%d')
-        
-        flights = await search_flights(
-            origin=preferences.origin,
-            destination=destination.airport_code,
-            departure_date=departure_str,
-            return_date=return_str,
-            passengers=preferences.passengers,
-            cabin_class=preferences.cabin_class
-        )
-        
-        # Search for hotels
-        check_in = departure_date.strftime('%Y-%m-%d')
-        check_out = return_date.strftime('%Y-%m-%d')
-        
-        # Better city code mapping for hotel search
-        city_code_mapping = {
-            "Paris": "PAR", "Tokyo": "TYO", "London": "LON", "Barcelona": "BCN",
-            "Bangkok": "BKK", "Sydney": "SYD", "Dubai": "DXB", "Rome": "ROM"
-        }
-        
-        city_code = city_code_mapping.get(destination.city, destination.airport_code[:3])
-        
-        hotels = await search_hotels(
-            city_code=city_code,
-            check_in=check_in,
-            check_out=check_out
-        )
-        
-        # Get weather info
-        weather = await get_weather_info(destination.city)
-        
-        # Calculate estimated total cost
-        flight_cost = min([f.price for f in flights]) if flights else 800
-        hotel_cost = min([h.price for h in hotels]) if hotels else 100
+            
         days = (return_date - departure_date).days if return_date else 7
-        daily_cost = destination.average_cost_per_day * days
         
-        total_cost = flight_cost + hotel_cost + daily_cost
+        # Get all destinations and try to find one within budget
+        all_destinations = await db.destinations.find().to_list(length=None)
         
-        return TripSuggestion(
-            destination=destination,
-            flights=flights,
-            hotels=hotels,
-            weather=weather,
-            estimated_total_cost=total_cost,
-            days_available=days
+        if not all_destinations:
+            raise HTTPException(status_code=404, detail="No destinations available")
+        
+        import random
+        random.shuffle(all_destinations)  # Randomize the order
+        
+        for attempt in range(max_attempts):
+            try:
+                destination_data = all_destinations[attempt % len(all_destinations)]
+                destination = Destination(**destination_data)
+                
+                # Get a beautiful image for the destination
+                image_url = await get_destination_image(destination.city, destination.country)
+                if image_url:
+                    destination.image_url = image_url
+                
+                # Search for flights
+                departure_str = departure_date.strftime('%Y-%m-%d')
+                return_str = return_date.strftime('%Y-%m-%d')
+                
+                flights = await search_flights(
+                    origin=preferences.origin,
+                    destination=destination.airport_code,
+                    departure_date=departure_str,
+                    return_date=return_str,
+                    passengers=preferences.passengers,
+                    cabin_class=preferences.cabin_class
+                )
+                
+                # Search for hotels
+                check_in = departure_date.strftime('%Y-%m-%d')
+                check_out = return_date.strftime('%Y-%m-%d')
+                
+                city_code_mapping = {
+                    "Paris": "PAR", "Tokyo": "TYO", "London": "LON", "Barcelona": "BCN",
+                    "Bangkok": "BKK", "Sydney": "SYD", "Dubai": "DXB", "Rome": "ROM"
+                }
+                
+                city_code = city_code_mapping.get(destination.city, destination.airport_code[:3])
+                
+                hotels = await search_hotels(
+                    city_code=city_code,
+                    check_in=check_in,
+                    check_out=check_out
+                )
+                
+                # Calculate costs (convert EUR to GBP approximately)
+                def convert_to_gbp(price, currency):
+                    if currency == 'EUR':
+                        return price * 0.85
+                    elif currency == 'USD':
+                        return price * 0.79
+                    else:
+                        return price
+                
+                # Filter flights and hotels within budget constraints
+                affordable_flights = []
+                for flight in flights:
+                    gbp_price = convert_to_gbp(flight.price, flight.currency)
+                    if gbp_price < max_budget * 0.6:  # Flights shouldn't exceed 60% of budget
+                        flight_copy = flight.copy()
+                        flight_copy.price = gbp_price
+                        flight_copy.currency = 'GBP'
+                        affordable_flights.append(flight_copy)
+                
+                affordable_hotels = []
+                for hotel in hotels:
+                    gbp_price = convert_to_gbp(hotel.price, hotel.currency)
+                    total_hotel_cost = gbp_price * days
+                    if total_hotel_cost < max_budget * 0.5:  # Hotels shouldn't exceed 50% of budget
+                        hotel_copy = hotel.copy()
+                        hotel_copy.price = gbp_price
+                        hotel_copy.currency = 'GBP'
+                        affordable_hotels.append(hotel_copy)
+                
+                if not affordable_flights or not affordable_hotels:
+                    continue  # Try next destination
+                
+                # Calculate total cost with cheapest options
+                cheapest_flight = min(affordable_flights, key=lambda x: x.price)
+                cheapest_hotel = min(affordable_hotels, key=lambda x: x.price)
+                
+                daily_cost_gbp = destination.average_cost_per_day * 0.79  # Convert USD to GBP
+                total_daily_cost = daily_cost_gbp * days
+                
+                total_cost = cheapest_flight.price + (cheapest_hotel.price * days) + total_daily_cost
+                
+                # Check if total cost is within budget
+                if total_cost <= max_budget:
+                    # Get weather info
+                    weather = await get_weather_info(destination.city)
+                    
+                    return TripSuggestion(
+                        destination=destination,
+                        flights=affordable_flights[:5],  # Return top 5 affordable flights
+                        hotels=affordable_hotels[:5],   # Return top 5 affordable hotels
+                        weather=weather,
+                        estimated_total_cost=total_cost,
+                        days_available=days
+                    )
+                    
+            except Exception as e:
+                logging.warning(f"Error processing destination {destination_data.get('city', 'Unknown')}: {e}")
+                continue
+        
+        # If no destination found within budget, suggest the most affordable option with a warning
+        raise HTTPException(
+            status_code=404, 
+            detail=f"No complete trips found within your £{max_budget} budget. Try increasing your budget or reducing trip duration."
         )
         
+    except HTTPException:
+        raise
     except Exception as e:
         logging.error(f"Error generating trip suggestion: {e}")
         raise HTTPException(status_code=500, detail="Error generating trip suggestion")
