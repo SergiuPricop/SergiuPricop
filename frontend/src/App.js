@@ -37,6 +37,20 @@ function App() {
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
 
+  // Auto-detect location on component mount
+  useEffect(() => {
+    const autoDetectLocation = async () => {
+      // Only auto-detect if origin is empty and user hasn't interacted yet
+      if (!formData.origin && navigator.geolocation) {
+        setTimeout(() => {
+          detectLocation();
+        }, 1000); // Small delay to let the page load
+      }
+    };
+
+    autoDetectLocation();
+  }, []); // Run once on mount
+
   const handleInputChange = (name, value) => {
     setFormData(prev => ({
       ...prev,
