@@ -37,7 +37,7 @@ api_router = APIRouter(prefix="/api")
 # Define Models
 class TravelPreferences(BaseModel):
     budget: float = Field(..., description="Total budget for the trip")
-    departure_date: date = Field(..., description="Departure date")
+    departure_date: Optional[date] = Field(None, description="Departure date")
     return_date: Optional[date] = Field(None, description="Return date for round trips")
     origin: str = Field(..., description="Origin airport code (IATA)")
     passengers: int = Field(1, description="Number of passengers")
