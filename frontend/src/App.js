@@ -298,24 +298,53 @@ function App() {
             
             {/* Destination Overview */}
             <Card className="shadow-xl bg-white/80 backdrop-blur-sm border-0 overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-600 to-orange-500 text-white p-6">
-                <div className="flex items-center justify-between">
-                  <div>
+              {/* Hero Image */}
+              {tripSuggestion.destination.image_url && (
+                <div className="relative h-64 overflow-hidden">
+                  <img 
+                    src={tripSuggestion.destination.image_url} 
+                    alt={`${tripSuggestion.destination.city}, ${tripSuggestion.destination.country}`}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+                  <div className="absolute bottom-4 left-6 text-white">
                     <h3 className="text-3xl font-bold mb-2">
                       {tripSuggestion.destination.city}, {tripSuggestion.destination.country}
                     </h3>
-                    <p className="text-blue-100 text-lg">
+                    <p className="text-gray-100 text-lg">
                       {tripSuggestion.destination.description}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="absolute bottom-4 right-6 text-white text-right">
                     <div className="text-2xl font-bold">
                       {formatPrice(tripSuggestion.estimated_total_cost)}
                     </div>
-                    <div className="text-blue-100">Estimated Total</div>
+                    <div className="text-gray-200">Estimated Total</div>
                   </div>
                 </div>
-              </div>
+              )}
+              
+              {/* Fallback header without image */}
+              {!tripSuggestion.destination.image_url && (
+                <div className="bg-gradient-to-r from-blue-600 to-orange-500 text-white p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-3xl font-bold mb-2">
+                        {tripSuggestion.destination.city}, {tripSuggestion.destination.country}
+                      </h3>
+                      <p className="text-blue-100 text-lg">
+                        {tripSuggestion.destination.description}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-bold">
+                        {formatPrice(tripSuggestion.estimated_total_cost)}
+                      </div>
+                      <div className="text-blue-100">Estimated Total</div>
+                    </div>
+                  </div>
+                </div>
+              )}
               
               <CardContent className="p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
