@@ -100,11 +100,23 @@ class TripSuggestion(BaseModel):
     estimated_total_cost: float
     days_available: int
     
+class PaymentMethod(BaseModel):
+    type: str  # 'card', 'paypal', 'apple_pay', 'google_pay', 'bank_transfer'
+    card_number: Optional[str] = None
+    card_holder_name: Optional[str] = None
+    expiry_month: Optional[int] = None
+    expiry_year: Optional[int] = None
+    cvv: Optional[str] = None
+    paypal_email: Optional[str] = None
+    bank_account: Optional[str] = None
+
 class BookingRequest(BaseModel):
     destination_id: str
     selected_flight_id: Optional[str] = None
     selected_hotel_id: Optional[str] = None
     user_email: Optional[str] = None
+    payment_method: Optional[PaymentMethod] = None
+    total_amount: Optional[float] = None
 
 # Sample destinations data
 SAMPLE_DESTINATIONS = [
