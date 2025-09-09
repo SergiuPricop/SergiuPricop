@@ -639,7 +639,7 @@ async def get_random_destination(preferences: TravelPreferences):
                 if trip.estimated_total_cost <= max_budget:
                     logging.info(f"Created reduced-duration trip to {trip.destination.city} for {test_days} days: £{trip.estimated_total_cost}")
                     return trip
-            except:
+            except Exception:
                 continue
         
         # Last resort - create a minimal trip that definitely fits
