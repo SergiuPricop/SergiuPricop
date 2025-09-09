@@ -110,6 +110,14 @@ class PaymentMethod(BaseModel):
     paypal_email: Optional[str] = None
     bank_account: Optional[str] = None
 
+class PaymentConfirmation(BaseModel):
+    payment_id: str
+    payment_method: str
+    amount: float
+    currency: str
+    status: str
+    transaction_date: str
+
 class BookingRequest(BaseModel):
     destination_id: str
     selected_flight_id: Optional[str] = None
