@@ -193,12 +193,19 @@ function App() {
                   {showCalendars.departure && (
                     <div className="absolute top-full left-0 z-50 mt-2 bg-white rounded-lg shadow-xl border p-3">
                       <Calendar
+                        mode="single"
                         selected={departureDate}
                         onSelect={(date) => {
                           setDepartureDate(date);
                           setShowCalendars(prev => ({ ...prev, departure: false }));
                         }}
-                        disabled={(date) => date < new Date()}
+                        disabled={(date) => {
+                          const today = new Date();
+                          today.setHours(0, 0, 0, 0);
+                          const checkDate = new Date(date);
+                          checkDate.setHours(0, 0, 0, 0);
+                          return checkDate < today;
+                        }}
                         initialFocus
                       />
                     </div>
