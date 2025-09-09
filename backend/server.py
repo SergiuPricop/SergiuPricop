@@ -348,6 +348,53 @@ async def get_destination_image(city: str, country: str) -> Optional[str]:
         logging.error(f"Unsplash API error: {e}")
         return None
 
+async def get_hotel_image(hotel_name: str, city: str) -> Optional[str]:
+    """Get a hotel image from Unsplash"""
+    try:
+        access_key = os.environ.get('UNSPLASH_ACCESS_KEY')
+        if not access_key:
+            logging.warning("Unsplash access key not found")
+            return None
+        
+        # Create search query for the hotel
+        # Try specific hotel name first, then fallback to generic hotel search
+        queries = [
+            f"{hotel_name} {city} hotel",
+            f"luxury hotel {city}",
+            f"hotel room {city}",
+            "hotel interior luxury"
+        ]
+        
+        async with httpx.AsyncClient() as client:
+            for query in queries:
+                url = "https://api.unsplash.com/search/photos"
+                headers = {
+                    'Authorization': f'Client-ID {access_key}'
+                }
+                params = {
+                    'query': query,
+                    'per_page': 1,
+                    'orientation': 'landscape',
+                    'content_filter': 'high'
+                }
+                
+                response = await client.get(url, headers=headers, params=params)
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    if data['results']:
+                        # Get the regular size image URL
+                        image_url = data['results'][0]['urls']['regular']
+                        return image_url
+            
+            # If no results found for any query
+            logging.warning(f"No hotel images found for {hotel_name} in {city}")
+            return None
+                
+    except Exception as e:
+        logging.error(f"Hotel image API error: {e}")
+        return None
+
 async def get_weather_info(city: str) -> Optional[WeatherInfo]:
     """Get real weather information for a city using OpenWeatherMap API"""
     try:
