@@ -56,7 +56,12 @@ function App() {
         trip_type: formData.tripType
       };
 
+      console.log('Sending request to:', `${API}/random-destination`);
+      console.log('Request data:', requestData);
+      
       const response = await axios.post(`${API}/random-destination`, requestData);
+      console.log('Response received:', response.data);
+      
       setTripSuggestion(response.data);
       toast.success('Perfect trip found for you!');
     } catch (error) {
