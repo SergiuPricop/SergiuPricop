@@ -464,11 +464,16 @@ async def get_random_destination(preferences: TravelPreferences):
                 
                 city_code = city_code_mapping.get(destination.city, destination.airport_code[:3])
                 
-                hotels = await search_hotels(
-                    city_code=city_code,
-                    check_in=check_in,
-                    check_out=check_out
-                )
+                # Search for hotels with timeout handling
+                try:
+                    hotels = await search_hotels(
+                        city_code=city_code,
+                        check_in=check_in,
+                        check_out=check_out
+                    )
+                except Exception as e:
+                    logging.warning(f"Hotel search failed for {destination.city}: {e}")
+                    hotels = []
                 
                 # Calculate costs (convert EUR to GBP approximately)
                 def convert_to_gbp(price, currency):
