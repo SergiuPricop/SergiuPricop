@@ -252,6 +252,9 @@ async def search_hotels(city_code: str, check_in: str, check_out: str) -> List[H
             if offers:
                 best_offer = min(offers, key=lambda x: float(x['price']['total']))
                 
+                # Get hotel image
+                hotel_image = await get_hotel_image(hotel_info['name'], city_code)
+                
                 hotel = HotelOffer(
                     id=hotel_info['hotelId'],
                     name=hotel_info['name'],
@@ -259,7 +262,8 @@ async def search_hotels(city_code: str, check_in: str, check_out: str) -> List[H
                     currency=best_offer['price']['currency'],
                     rating=hotel_info.get('rating'),
                     address=hotel_info.get('address', {}).get('lines', [''])[0],
-                    description=hotel_info.get('description', {}).get('text', '')
+                    description=hotel_info.get('description', {}).get('text', ''),
+                    image_url=hotel_image
                 )
                 hotels.append(hotel)
         
