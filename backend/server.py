@@ -291,9 +291,22 @@ async def get_random_destination(preferences: TravelPreferences):
         destination_data = random.choice(suitable_destinations)
         destination = Destination(**destination_data)
         
+        # Use provided dates or defaults
+        departure_date = preferences.departure_date
+        if not departure_date:
+            # Default to 30 days from now
+            from datetime import timedelta
+            departure_date = (datetime.now() + timedelta(days=30)).date()
+        
+        return_date = preferences.return_date
+        if not return_date:
+            # Default to 7 days after departure
+            from datetime import timedelta
+            return_date = departure_date + timedelta(days=7)
+        
         # Search for flights
-        departure_str = preferences.departure_date.strftime('%Y-%m-%d')
-        return_str = preferences.return_date.strftime('%Y-%m-%d') if preferences.return_date else None
+        departure_str = departure_date.strftime('%Y-%m-%d')
+        return_str = return_date.strftime('%Y-%m-%d')
         
         flights = await search_flights(
             origin=preferences.origin,
