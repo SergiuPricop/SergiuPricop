@@ -239,13 +239,48 @@ function App() {
       };
 
       const response = await axios.post(`${API}/book-trip`, bookingData);
+      
+      // Calculate actual total cost
+      const totalCost = selectedFlight.price + 
+                       selectedHotel.price * tripSuggestion.days_available + 
+                       (tripSuggestion.destination.average_cost_per_day * 0.79 * tripSuggestion.days_available);
+      
+      // Set booking confirmation with all details
+      setBookingConfirmation({
+        ...response.data,
+        destination: tripSuggestion.destination,
+        selectedFlight: selectedFlight,
+        selectedHotel: selectedHotel,
+        totalCost: totalCost,
+        days: tripSuggestion.days_available,
+        weather: tripSuggestion.weather
+      });
+      
+      setShowSummary(true);
       toast.success('Trip booked successfully! Check your email for confirmation.');
-      setShowBookingForm(false);
-      console.log('Booking confirmation:', response.data);
+      
     } catch (error) {
       console.error('Booking error:', error);
       toast.error('Failed to book trip. Please try again.');
     }
+  };
+
+  const handleNewSearch = () => {
+    setTripSuggestion(null);
+    setSelectedFlight(null);
+    setSelectedHotel(null);
+    setShowSummary(false);
+    setBookingConfirmation(null);
+    setUserEmail('');
+    setFormData({
+      budget: '',
+      origin: '',
+      passengers: 1,
+      cabinClass: 'ECONOMY',
+      tripType: 'ROUND_TRIP'
+    });
+    setDepartureDate();
+    setReturnDate();
   };
 
   return (
