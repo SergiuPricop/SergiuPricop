@@ -782,6 +782,14 @@ async def get_weather_endpoint(city: str):
         logging.error(f"Weather endpoint error: {e}")
         raise HTTPException(status_code=500, detail="Error fetching weather data")
 
+class PaymentConfirmation(BaseModel):
+    payment_id: str
+    payment_method: str
+    amount: float
+    currency: str
+    status: str
+    transaction_date: str
+
 class BookingConfirmation(BaseModel):
     booking_id: str
     status: str
@@ -793,6 +801,7 @@ class BookingConfirmation(BaseModel):
     confirmation_number: str
     message: str
     estimated_total_cost: float
+    payment_confirmation: Optional[PaymentConfirmation] = None
     
 @api_router.post("/book-trip", response_model=BookingConfirmation)
 async def book_trip(booking: BookingRequest):
