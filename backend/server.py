@@ -439,14 +439,19 @@ async def get_random_destination(preferences: TravelPreferences):
                 departure_str = departure_date.strftime('%Y-%m-%d')
                 return_str = return_date.strftime('%Y-%m-%d')
                 
-                flights = await search_flights(
-                    origin=preferences.origin,
-                    destination=destination.airport_code,
-                    departure_date=departure_str,
-                    return_date=return_str,
-                    passengers=preferences.passengers,
-                    cabin_class=preferences.cabin_class
-                )
+                # Search for flights with timeout handling
+                try:
+                    flights = await search_flights(
+                        origin=preferences.origin,
+                        destination=destination.airport_code,
+                        departure_date=departure_str,
+                        return_date=return_str,
+                        passengers=preferences.passengers,
+                        cabin_class=preferences.cabin_class
+                    )
+                except Exception as e:
+                    logging.warning(f"Flight search failed for {destination.city}: {e}")
+                    flights = []
                 
                 # Search for hotels
                 check_in = departure_date.strftime('%Y-%m-%d')
