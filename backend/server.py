@@ -256,6 +256,48 @@ async def search_hotels(city_code: str, check_in: str, check_out: str) -> List[H
         logging.error(f"Hotel search error: {e}")
         return []
 
+async def get_destination_image(city: str, country: str) -> Optional[str]:
+    """Get a beautiful destination image from Unsplash"""
+    try:
+        access_key = os.environ.get('UNSPLASH_ACCESS_KEY')
+        if not access_key:
+            logging.warning("Unsplash access key not found")
+            return None
+        
+        # Create search query for the destination
+        query = f"{city} {country} landmark travel"
+        
+        async with httpx.AsyncClient() as client:
+            url = "https://api.unsplash.com/search/photos"
+            headers = {
+                'Authorization': f'Client-ID {access_key}'
+            }
+            params = {
+                'query': query,
+                'per_page': 1,
+                'orientation': 'landscape',
+                'content_filter': 'high'
+            }
+            
+            response = await client.get(url, headers=headers, params=params)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data['results']:
+                    # Get the regular size image URL
+                    image_url = data['results'][0]['urls']['regular']
+                    return image_url
+                else:
+                    logging.warning(f"No images found for {city}, {country}")
+                    return None
+            else:
+                logging.error(f"Unsplash API error: {response.status_code}")
+                return None
+                
+    except Exception as e:
+        logging.error(f"Unsplash API error: {e}")
+        return None
+
 async def get_weather_info(city: str) -> Optional[WeatherInfo]:
     """Get real weather information for a city using OpenWeatherMap API"""
     try:
