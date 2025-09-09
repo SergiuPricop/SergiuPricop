@@ -401,7 +401,7 @@ async def get_random_destination(preferences: TravelPreferences):
     """Get a random destination suggestion that fits within the total budget"""
     try:
         max_budget = preferences.budget
-        max_attempts = 10  # Try up to 10 destinations to find one within budget
+        max_attempts = 3  # Try up to 3 destinations to find one within budget (faster response)
         
         # Use provided dates or defaults
         departure_date = preferences.departure_date
