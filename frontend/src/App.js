@@ -38,6 +38,17 @@ function App() {
   const [userLocation, setUserLocation] = useState(null);
   const [bookingConfirmation, setBookingConfirmation] = useState(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState({
+    type: 'card',
+    cardNumber: '',
+    cardHolderName: '',
+    expiryMonth: '',
+    expiryYear: '',
+    cvv: '',
+    paypalEmail: '',
+    bankAccount: ''
+  });
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
   // Auto-detect location on component mount
   useEffect(() => {
