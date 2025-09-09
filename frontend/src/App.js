@@ -277,23 +277,42 @@ function App() {
 
             </div>
 
-            <Button 
-              onClick={handleFindTrip}
-              disabled={isLoading}
-              className="w-full md:w-auto bg-gradient-to-r from-blue-600 to-orange-500 hover:from-blue-700 hover:to-orange-600 text-white font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300"
-            >
-              {isLoading ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Finding Your Perfect Trip...
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <MapPin className="w-5 h-5" />
-                  Find My Lucky Trip
-                </div>
-              )}
-            </Button>
+            <div className="flex gap-4">
+              <Button 
+                onClick={handleFindTrip}
+                disabled={isLoading}
+                className="flex-1 md:flex-none bg-gradient-to-r from-blue-600 to-orange-500 hover:from-blue-700 hover:to-orange-600 text-white font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300"
+              >
+                {isLoading ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    Finding Your Perfect Trip...
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-5 h-5" />
+                    Find My Lucky Trip
+                  </div>
+                )}
+              </Button>
+              
+              <Button 
+                onClick={async () => {
+                  try {
+                    const response = await axios.get(`${API}/destinations`);
+                    console.log('Destinations:', response.data);
+                    toast.success(`Loaded ${response.data.length} destinations!`);
+                  } catch (error) {
+                    console.error('Error:', error);
+                    toast.error('API connection failed');
+                  }
+                }}
+                variant="outline"
+                className="border-blue-200 hover:border-blue-500"
+              >
+                Test API
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
