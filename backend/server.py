@@ -496,12 +496,9 @@ async def get_random_destination(preferences: TravelPreferences):
                     logging.warning(f"No flights or hotels found for {destination.city}")
                     continue
                 
-                if not affordable_flights or not affordable_hotels:
-                    continue  # Try next destination
-                
                 # Calculate total cost with cheapest options
-                cheapest_flight = min(affordable_flights, key=lambda x: x.price)
-                cheapest_hotel = min(affordable_hotels, key=lambda x: x.price)
+                cheapest_flight = min(gbp_flights, key=lambda x: x.price)
+                cheapest_hotel = min(gbp_hotels, key=lambda x: x.price)
                 
                 daily_cost_gbp = destination.average_cost_per_day * 0.79  # Convert USD to GBP
                 total_daily_cost = daily_cost_gbp * days
