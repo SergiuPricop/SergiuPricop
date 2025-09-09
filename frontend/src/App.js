@@ -88,6 +88,30 @@ function App() {
     return duration.replace('PT', '').replace('H', 'h ').replace('M', 'm');
   };
 
+  const handleBookTrip = async () => {
+    if (!selectedFlight || !selectedHotel || !userEmail) {
+      toast.error('Please select a flight, hotel, and provide your email');
+      return;
+    }
+
+    try {
+      const bookingData = {
+        destination_id: tripSuggestion.destination.id,
+        selected_flight_id: selectedFlight.id,
+        selected_hotel_id: selectedHotel.id,
+        user_email: userEmail
+      };
+
+      const response = await axios.post(`${API}/book-trip`, bookingData);
+      toast.success('Trip booked successfully! Check your email for confirmation.');
+      setShowBookingForm(false);
+      console.log('Booking confirmation:', response.data);
+    } catch (error) {
+      console.error('Booking error:', error);
+      toast.error('Failed to book trip. Please try again.');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-orange-50">
       <Toaster />
