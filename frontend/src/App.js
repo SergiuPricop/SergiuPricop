@@ -553,9 +553,18 @@ function App() {
                     </div>
                     <div className="text-right">
                       <div className="text-2xl font-bold">
-                        {formatPrice(tripSuggestion.estimated_total_cost)}
+                        {formatPrice(tripSuggestion.estimated_total_cost, 'GBP')}
                       </div>
                       <div className="text-blue-100">Estimated Total</div>
+                      {(() => {
+                        const budgetUsed = (tripSuggestion.estimated_total_cost / parseFloat(formData.budget)) * 100;
+                        const isWithinBudget = tripSuggestion.estimated_total_cost <= parseFloat(formData.budget);
+                        return (
+                          <div className={`text-xs mt-1 px-2 py-1 rounded ${isWithinBudget ? 'bg-green-500' : 'bg-red-500'}`}>
+                            {isWithinBudget ? '✅ Within Budget' : '⚠️ Over Budget'}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
