@@ -275,13 +275,33 @@ function App() {
                   <Plane className="w-4 h-4 text-blue-600" />
                   From (Airport Code)
                 </Label>
-                <Input
-                  id="origin"
-                  placeholder="e.g., JFK, LAX, ORD"
-                  value={formData.origin}
-                  onChange={(e) => handleInputChange('origin', e.target.value)}
-                  className="border-blue-200 focus:border-blue-500"
-                />
+                <div className="flex gap-2">
+                  <Input
+                    id="origin"
+                    placeholder="e.g., LHR, MAN, EDI"
+                    value={formData.origin}
+                    onChange={(e) => handleInputChange('origin', e.target.value)}
+                    className="border-blue-200 focus:border-blue-500 flex-1"
+                  />
+                  <Button
+                    type="button"
+                    onClick={detectLocation}
+                    disabled={isDetectingLocation}
+                    variant="outline"
+                    className="border-blue-200 hover:border-blue-500 px-3"
+                  >
+                    {isDetectingLocation ? (
+                      <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    ) : (
+                      <MapPin className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+                {userLocation && (
+                  <div className="text-xs text-gray-500">
+                    📍 Detected: {userLocation.airport.name} ({userLocation.airport.distance}km away)
+                  </div>
+                )}
               </div>
 
               {/* Passengers */}
