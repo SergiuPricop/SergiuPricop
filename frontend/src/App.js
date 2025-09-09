@@ -1177,15 +1177,24 @@ function App() {
                         return (
                           <Button 
                             onClick={handleBookTrip}
-                            disabled={isOverBudget}
+                            disabled={isOverBudget || isProcessingPayment}
                             className={`w-full font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 ${
-                              isOverBudget 
+                              isOverBudget || isProcessingPayment
                                 ? 'bg-gray-400 text-gray-200 cursor-not-allowed' 
                                 : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
                             }`}
                           >
-                            <Star className="w-5 h-5 mr-2" />
-                            {isOverBudget ? 'Over Budget - Cannot Book' : 'Book This Amazing Trip!'}
+                            {isProcessingPayment ? (
+                              <div className="flex items-center gap-2">
+                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                Processing Payment...
+                              </div>
+                            ) : (
+                              <>
+                                <Star className="w-5 h-5 mr-2" />
+                                {isOverBudget ? 'Over Budget - Cannot Book' : `Pay ${formatPrice(totalCost, 'GBP')} & Book Trip`}
+                              </>
+                            )}
                           </Button>
                         );
                       })()}
