@@ -595,6 +595,13 @@ def get_mock_hotels_for_budget(city: str, max_price_per_night: float) -> List[Ho
     """Generate budget-friendly mock hotels that fit within the price limit"""
     base_price = min(max_price_per_night * 0.7, 60)  # 70% of max budget or £60
     
+    # Default hotel images for different types
+    hotel_images = [
+        "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800",  # Modern hotel
+        "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=800",  # Boutique hotel
+        "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800"   # Budget hotel
+    ]
+    
     hotels = [
         HotelOffer(
             id=f"budget-hotel-{city}-1",
@@ -603,7 +610,8 @@ def get_mock_hotels_for_budget(city: str, max_price_per_night: float) -> List[Ho
             currency='GBP',
             rating=3.0,
             address=f"City Center, {city}",
-            description="Clean, comfortable budget accommodation"
+            description="Clean, comfortable budget accommodation",
+            image_url=hotel_images[2]
         ),
         HotelOffer(
             id=f"budget-hotel-{city}-2",
@@ -612,7 +620,8 @@ def get_mock_hotels_for_budget(city: str, max_price_per_night: float) -> List[Ho
             currency='GBP',
             rating=3.5,
             address=f"Downtown, {city}",
-            description="Great location with modern amenities"
+            description="Great location with modern amenities",
+            image_url=hotel_images[0]
         ),
         HotelOffer(
             id=f"budget-hotel-{city}-3",
@@ -621,7 +630,8 @@ def get_mock_hotels_for_budget(city: str, max_price_per_night: float) -> List[Ho
             currency='GBP',
             rating=3.2,
             address=f"Near Transport Hub, {city}",
-            description="Convenient location with breakfast included"
+            description="Convenient location with breakfast included",
+            image_url=hotel_images[1]
         )
     ]
     
