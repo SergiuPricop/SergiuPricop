@@ -1209,7 +1209,6 @@ function App() {
                         );
                       })()}
                     </div>
-                  </div>
                 </CardContent>
               </Card>
             )}
