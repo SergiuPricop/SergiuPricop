@@ -1289,6 +1289,23 @@ function App() {
                         <span className="text-gray-600">Status:</span>
                         <Badge className="bg-green-500">Confirmed</Badge>
                       </div>
+                      {bookingConfirmation.payment_confirmation && (
+                        <>
+                          <Separator />
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Payment Method:</span>
+                            <span>{bookingConfirmation.payment_confirmation.payment_method}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Payment ID:</span>
+                            <span className="font-mono text-sm">{bookingConfirmation.payment_confirmation.payment_id.substring(0, 8)}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Payment Status:</span>
+                            <Badge className="bg-green-500">Completed</Badge>
+                          </div>
+                        </>
+                      )}
                     </CardContent>
                   </Card>
                 </div>
