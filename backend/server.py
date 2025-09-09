@@ -603,6 +603,62 @@ async def create_budget_friendly_trip(destination_data: dict, preferences: Trave
         days_available=days
     )
 
+async def process_payment(payment_method: PaymentMethod, amount: float) -> PaymentConfirmation:
+    """Process payment using different payment methods (mock implementation)"""
+    try:
+        payment_id = str(uuid.uuid4())
+        
+        # Simulate payment processing time
+        import asyncio
+        await asyncio.sleep(1)
+        
+        # Mock payment validation
+        if payment_method.type == 'card':
+            if not payment_method.card_number or len(payment_method.card_number.replace(' ', '')) < 13:
+                raise Exception("Invalid card number")
+            if not payment_method.cvv or len(payment_method.cvv) < 3:
+                raise Exception("Invalid CVV")
+            if not payment_method.expiry_month or not payment_method.expiry_year:
+                raise Exception("Invalid expiry date")
+            
+            payment_method_display = f"**** **** **** {payment_method.card_number[-4:]}"
+            
+        elif payment_method.type == 'paypal':
+            if not payment_method.paypal_email:
+                raise Exception("PayPal email required")
+            payment_method_display = f"PayPal ({payment_method.paypal_email})"
+            
+        elif payment_method.type == 'apple_pay':
+            payment_method_display = "Apple Pay"
+            
+        elif payment_method.type == 'google_pay':
+            payment_method_display = "Google Pay"
+            
+        elif payment_method.type == 'bank_transfer':
+            if not payment_method.bank_account:
+                raise Exception("Bank account required")
+            payment_method_display = f"Bank Transfer ({payment_method.bank_account[-4:]})"
+            
+        else:
+            raise Exception("Unsupported payment method")
+        
+        # Mock successful payment
+        payment_confirmation = PaymentConfirmation(
+            payment_id=payment_id,
+            payment_method=payment_method_display,
+            amount=amount,
+            currency='GBP',
+            status='completed',
+            transaction_date=datetime.now(timezone.utc).isoformat()
+        )
+        
+        logging.info(f"Payment processed successfully: {payment_id} for £{amount}")
+        return payment_confirmation
+        
+    except Exception as e:
+        logging.error(f"Payment processing failed: {e}")
+        raise HTTPException(status_code=400, detail=f"Payment failed: {str(e)}")
+
 def get_mock_hotels_for_budget(city: str, max_price_per_night: float) -> List[HotelOffer]:
     """Generate budget-friendly mock hotels that fit within the price limit"""
     base_price = min(max_price_per_night * 0.7, 60)  # 70% of max budget or £60
