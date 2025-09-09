@@ -920,13 +920,27 @@ function App() {
                         />
                       </div>
 
-                      <Button 
-                        onClick={handleBookTrip}
-                        className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300"
-                      >
-                        <Star className="w-5 h-5 mr-2" />
-                        Book This Amazing Trip!
-                      </Button>
+                      {(() => {
+                        const totalCost = selectedFlight.price + 
+                                        selectedHotel.price * tripSuggestion.days_available + 
+                                        (tripSuggestion.destination.average_cost_per_day * 0.79 * tripSuggestion.days_available);
+                        const isOverBudget = totalCost > parseFloat(formData.budget);
+                        
+                        return (
+                          <Button 
+                            onClick={handleBookTrip}
+                            disabled={isOverBudget}
+                            className={`w-full font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 ${
+                              isOverBudget 
+                                ? 'bg-gray-400 text-gray-200 cursor-not-allowed' 
+                                : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
+                            }`}
+                          >
+                            <Star className="w-5 h-5 mr-2" />
+                            {isOverBudget ? 'Over Budget - Cannot Book' : 'Book This Amazing Trip!'}
+                          </Button>
+                        );
+                      })()}
                     </div>
                   </div>
                 </CardContent>
