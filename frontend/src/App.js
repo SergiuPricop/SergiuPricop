@@ -39,8 +39,8 @@ function App() {
   };
 
   const handleFindTrip = async () => {
-    if (!formData.budget || !formData.origin || !departureDate) {
-      toast.error('Please fill in all required fields');
+    if (!formData.budget || !formData.origin) {
+      toast.error('Please fill in budget and origin airport');
       return;
     }
 
