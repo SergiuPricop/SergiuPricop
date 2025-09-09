@@ -562,32 +562,54 @@ function App() {
                 <CardHeader className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
                   <CardTitle className="flex items-center gap-2">
                     <MapPin className="w-5 h-5" />
-                    Recommended Hotels
+                    Choose Your Hotel
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {tripSuggestion.hotels.map((hotel, index) => (
-                      <div key={hotel.id} className="border border-gray-200 rounded-lg p-4 hover:border-purple-300 transition-colors">
+                      <div 
+                        key={hotel.id} 
+                        className={`border rounded-lg p-4 cursor-pointer transition-all duration-200 ${
+                          selectedHotel?.id === hotel.id 
+                            ? 'border-purple-500 bg-purple-50 shadow-md' 
+                            : 'border-gray-200 hover:border-purple-300 hover:shadow-sm'
+                        }`}
+                        onClick={() => setSelectedHotel(hotel)}
+                      >
                         <div className="space-y-3">
-                          <div>
-                            <h4 className="font-semibold text-gray-900 truncate">{hotel.name}</h4>
-                            {hotel.rating && (
-                              <div className="flex items-center gap-1 mt-1">
-                                {[...Array(5)].map((_, i) => (
-                                  <Star 
-                                    key={i} 
-                                    className={`w-4 h-4 ${i < hotel.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} 
-                                  />
-                                ))}
-                                <span className="text-sm text-gray-600 ml-1">({hotel.rating})</span>
-                              </div>
-                            )}
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <h4 className="font-semibold text-gray-900 truncate">{hotel.name}</h4>
+                              {hotel.rating && (
+                                <div className="flex items-center gap-1 mt-1">
+                                  {[...Array(5)].map((_, i) => (
+                                    <Star 
+                                      key={i} 
+                                      className={`w-4 h-4 ${i < hotel.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} 
+                                    />
+                                  ))}
+                                  <span className="text-sm text-gray-600 ml-1">({hotel.rating})</span>
+                                </div>
+                              )}
+                            </div>
+                            <input
+                              type="radio"
+                              checked={selectedHotel?.id === hotel.id}
+                              onChange={() => setSelectedHotel(hotel)}
+                              className="w-4 h-4 text-purple-600 ml-2"
+                            />
                           </div>
                           
                           <div className="text-sm text-gray-600">
                             {hotel.address}
                           </div>
+                          
+                          {hotel.description && (
+                            <div className="text-sm text-gray-500 line-clamp-2">
+                              {hotel.description}
+                            </div>
+                          )}
                           
                           <div className="flex items-center justify-between">
                             <div className="text-lg font-bold text-purple-600">
@@ -595,6 +617,10 @@ function App() {
                             </div>
                             <div className="text-sm text-gray-500">per night</div>
                           </div>
+                          
+                          {selectedHotel?.id === hotel.id && (
+                            <Badge className="bg-purple-500 w-full justify-center">Selected</Badge>
+                          )}
                         </div>
                       </div>
                     ))}
