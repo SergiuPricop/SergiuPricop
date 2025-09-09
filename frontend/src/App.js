@@ -173,19 +173,45 @@ function App() {
     }
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        const closestAirport = findClosestAirport(latitude, longitude);
-        
-        setUserLocation({ lat: latitude, lon: longitude, airport: closestAirport });
-        handleInputChange('origin', closestAirport.code);
-        
-        toast.success(`Location detected! Closest airport: ${closestAirport.name} (${closestAirport.code}) - ${closestAirport.distance}km away`);
+      async (position) => {
+        try {
+          const { latitude, longitude } = position.coords;
+          
+          // Use backend API to find nearest airport
+          const response = await axios.get(`${API}/nearest-airport?lat=${latitude}&lon=${longitude}`);
+          const closestAirport = response.data;
+          
+          setUserLocation({ lat: latitude, lon: longitude, airport: closestAirport });
+          handleInputChange('origin', closestAirport.code);
+          
+          toast.success(`Location detected! Closest airport: ${closestAirport.name} (${closestAirport.code}) - ${closestAirport.distance_km}km away`);
+        } catch (error) {
+          console.error('Error finding nearest airport:', error);
+          // Fallback to client-side calculation
+          const closestAirport = findClosestAirport(latitude, longitude);
+          setUserLocation({ lat: latitude, lon: longitude, airport: closestAirport });
+          handleInputChange('origin', closestAirport.code);
+          toast.success(`Location detected! Closest airport: ${closestAirport.name} (${closestAirport.code}) - ${closestAirport.distance}km away`);
+        }
         setIsDetectingLocation(false);
       },
       (error) => {
         console.error('Geolocation error:', error);
-        toast.error('Unable to detect location. Please enter your airport manually.');
+        let errorMessage = 'Unable to detect location. Please enter your airport manually.';
+        
+        switch(error.code) {
+          case error.PERMISSION_DENIED:
+            errorMessage = 'Location access denied. Please enter your airport code manually.';
+            break;
+          case error.POSITION_UNAVAILABLE:
+            errorMessage = 'Location information unavailable. Please enter your airport code manually.';
+            break;
+          case error.TIMEOUT:
+            errorMessage = 'Location request timed out. Please enter your airport code manually.';
+            break;
+        }
+        
+        toast.error(errorMessage);
         setIsDetectingLocation(false);
       },
       {
