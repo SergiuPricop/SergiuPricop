@@ -542,6 +542,45 @@ async def get_weather_endpoint(city: str):
         logging.error(f"Weather endpoint error: {e}")
         raise HTTPException(status_code=500, detail="Error fetching weather data")
 
+@api_router.post("/book-trip")
+async def book_trip(booking: BookingRequest):
+    """Process trip booking with selected flight and hotel"""
+    try:
+        # In a real app, this would process payment and create bookings
+        # For now, we'll just return a confirmation
+        
+        booking_id = str(uuid.uuid4())
+        
+        booking_confirmation = {
+            "booking_id": booking_id,
+            "status": "confirmed",
+            "destination_id": booking.destination_id,
+            "selected_flight_id": booking.selected_flight_id,
+            "selected_hotel_id": booking.selected_hotel_id,
+            "user_email": booking.user_email,
+            "booking_date": datetime.now(timezone.utc).isoformat(),
+            "message": "Your trip has been booked successfully! Confirmation details will be sent to your email."
+        }
+        
+        # Store booking in database (for demonstration)
+        await db.bookings.insert_one(booking_confirmation)
+        
+        return booking_confirmation
+        
+    except Exception as e:
+        logging.error(f"Booking error: {e}")
+        raise HTTPException(status_code=500, detail="Error processing booking")
+
+@api_router.get("/bookings")
+async def get_bookings():
+    """Get all bookings (for admin/demo purposes)"""
+    try:
+        bookings = await db.bookings.find().to_list(1000)
+        return bookings
+    except Exception as e:
+        logging.error(f"Error fetching bookings: {e}")
+        raise HTTPException(status_code=500, detail="Error fetching bookings")
+
 # Include the router in the main app
 app.include_router(api_router)
 
