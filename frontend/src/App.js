@@ -231,12 +231,19 @@ function App() {
                   {showCalendars.return && (
                     <div className="absolute top-full left-0 z-50 mt-2 bg-white rounded-lg shadow-xl border p-3">
                       <Calendar
+                        mode="single"
                         selected={returnDate}
                         onSelect={(date) => {
                           setReturnDate(date);
                           setShowCalendars(prev => ({ ...prev, return: false }));
                         }}
-                        disabled={(date) => date < (departureDate || new Date())}
+                        disabled={(date) => {
+                          const minDate = departureDate || new Date();
+                          const checkDate = new Date(date);
+                          minDate.setHours(0, 0, 0, 0);
+                          checkDate.setHours(0, 0, 0, 0);
+                          return checkDate < minDate;
+                        }}
                         initialFocus
                       />
                     </div>
