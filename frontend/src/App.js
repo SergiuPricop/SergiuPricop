@@ -1013,6 +1013,270 @@ function App() {
           </div>
         )}
 
+        {/* Booking Summary Screen */}
+        {showSummary && bookingConfirmation && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+              
+              {/* Header */}
+              <div className="bg-gradient-to-r from-green-500 to-emerald-500 text-white p-6 rounded-t-xl">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-3xl font-bold mb-2">🎉 Booking Confirmed!</h2>
+                    <p className="text-green-100">Your amazing trip is all set</p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm text-green-100">Confirmation Number</div>
+                    <div className="text-xl font-bold">{bookingConfirmation.confirmation_number}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 space-y-6">
+                
+                {/* Trip Overview */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  
+                  {/* Destination */}
+                  <Card className="overflow-hidden">
+                    <div className="relative">
+                      {bookingConfirmation.destination.image_url && (
+                        <img 
+                          src={bookingConfirmation.destination.image_url} 
+                          alt={`${bookingConfirmation.destination.city}, ${bookingConfirmation.destination.country}`}
+                          className="w-full h-32 object-cover"
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                      <div className="absolute bottom-2 left-4 text-white">
+                        <h3 className="text-xl font-bold">
+                          {bookingConfirmation.destination.city}, {bookingConfirmation.destination.country}
+                        </h3>
+                      </div>
+                    </div>
+                    <CardContent className="p-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                          <CalendarIcon className="w-4 h-4" />
+                          {bookingConfirmation.days} days trip
+                        </div>
+                        {bookingConfirmation.weather && (
+                          <div className="flex items-center gap-2 text-sm text-gray-600">
+                            <Thermometer className="w-4 h-4" />
+                            {Math.round(bookingConfirmation.weather.temperature)}°C - {bookingConfirmation.weather.description}
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Booking Details */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Star className="w-5 h-5 text-yellow-500" />
+                        Booking Details
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Booking ID:</span>
+                        <span className="font-mono text-sm">{bookingConfirmation.booking_id.substring(0, 8)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Email:</span>
+                        <span>{bookingConfirmation.user_email}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Booking Date:</span>
+                        <span>{new Date(bookingConfirmation.booking_date).toLocaleDateString()}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Status:</span>
+                        <Badge className="bg-green-500">Confirmed</Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Flight Details */}
+                <Card>
+                  <CardHeader className="bg-blue-50">
+                    <CardTitle className="flex items-center gap-2">
+                      <Plane className="w-5 h-5 text-blue-600" />
+                      Your Flight
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-6">
+                        <div className="text-center">
+                          <div className="font-semibold text-lg">
+                            {new Date(bookingConfirmation.selectedFlight.departure_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                          </div>
+                          <div className="text-sm text-gray-500">{bookingConfirmation.selectedFlight.origin}</div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 text-gray-400">
+                          <div className="w-8 h-px bg-gray-300"></div>
+                          <Plane className="w-5 h-5" />
+                          <div className="w-8 h-px bg-gray-300"></div>
+                        </div>
+                        
+                        <div className="text-center">
+                          <div className="font-semibold text-lg">
+                            {new Date(bookingConfirmation.selectedFlight.arrival_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                          </div>
+                          <div className="text-sm text-gray-500">{bookingConfirmation.selectedFlight.destination}</div>
+                        </div>
+
+                        <div className="text-center">
+                          <div className="text-sm text-gray-600">
+                            {formatDuration(bookingConfirmation.selectedFlight.duration)}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            {bookingConfirmation.selectedFlight.stops === 0 ? 'Direct' : `${bookingConfirmation.selectedFlight.stops} stops`}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="text-right">
+                        <div className="text-xl font-bold text-blue-600">
+                          {formatPrice(bookingConfirmation.selectedFlight.price, 'GBP')}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {bookingConfirmation.selectedFlight.airline}
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Hotel Details */}
+                <Card>
+                  <CardHeader className="bg-purple-50">
+                    <CardTitle className="flex items-center gap-2">
+                      <MapPin className="w-5 h-5 text-purple-600" />
+                      Your Hotel
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6">
+                    <div className="flex gap-4">
+                      {bookingConfirmation.selectedHotel.image_url && (
+                        <img 
+                          src={bookingConfirmation.selectedHotel.image_url} 
+                          alt={bookingConfirmation.selectedHotel.name}
+                          className="w-24 h-24 object-cover rounded-lg"
+                        />
+                      )}
+                      <div className="flex-1 space-y-2">
+                        <h4 className="text-xl font-semibold">{bookingConfirmation.selectedHotel.name}</h4>
+                        {bookingConfirmation.selectedHotel.rating && (
+                          <div className="flex items-center gap-1">
+                            {[...Array(5)].map((_, i) => (
+                              <Star 
+                                key={i} 
+                                className={`w-4 h-4 ${i < bookingConfirmation.selectedHotel.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} 
+                              />
+                            ))}
+                            <span className="text-sm text-gray-600 ml-1">({bookingConfirmation.selectedHotel.rating})</span>
+                          </div>
+                        )}
+                        <div className="text-sm text-gray-600">{bookingConfirmation.selectedHotel.address}</div>
+                        <div className="text-sm text-gray-500">{bookingConfirmation.selectedHotel.description}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xl font-bold text-purple-600">
+                          {formatPrice(bookingConfirmation.selectedHotel.price, 'GBP')}
+                        </div>
+                        <div className="text-sm text-gray-500">per night</div>
+                        <div className="text-sm text-gray-500 mt-1">
+                          {bookingConfirmation.days} nights
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Cost Breakdown */}
+                <Card>
+                  <CardHeader className="bg-amber-50">
+                    <CardTitle className="flex items-center gap-2">
+                      <DollarSign className="w-5 h-5 text-amber-600" />
+                      Total Cost Breakdown
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-6 space-y-3">
+                    <div className="flex justify-between">
+                      <span>Flight:</span>
+                      <span>{formatPrice(bookingConfirmation.selectedFlight.price, 'GBP')}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Hotel ({bookingConfirmation.days} nights):</span>
+                      <span>{formatPrice(bookingConfirmation.selectedHotel.price * bookingConfirmation.days, 'GBP')}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Daily expenses ({bookingConfirmation.days} days):</span>
+                      <span>{formatPrice(bookingConfirmation.destination.average_cost_per_day * 0.79 * bookingConfirmation.days, 'GBP')}</span>
+                    </div>
+                    <Separator />
+                    <div className="flex justify-between text-xl font-bold">
+                      <span>Total:</span>
+                      <span className="text-green-600">{formatPrice(bookingConfirmation.totalCost, 'GBP')}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Next Steps */}
+                <Card className="bg-blue-50">
+                  <CardContent className="p-6">
+                    <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                      <Clock className="w-5 h-5 text-blue-600" />
+                      What's Next?
+                    </h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        <span>Check your email for detailed booking confirmation</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        <span>Download your tickets and hotel vouchers</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        <span>Check passport validity and visa requirements</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        <span>Contact us at support@luckytrip.com for any changes</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Action Buttons */}
+                <div className="flex gap-4 pt-4">
+                  <Button 
+                    onClick={handleNewSearch}
+                    className="flex-1 bg-gradient-to-r from-blue-600 to-orange-500 hover:from-blue-700 hover:to-orange-600 text-white"
+                  >
+                    Plan Another Trip
+                  </Button>
+                  <Button 
+                    onClick={() => window.print()}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    Print Confirmation
+                  </Button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );
