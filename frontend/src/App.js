@@ -1012,21 +1012,161 @@ function App() {
                       </div>
                     </div>
 
-                    {/* Email Input and Book Button */}
+                    {/* Email Input */}
+                    <div>
+                      <Label htmlFor="email" className="text-sm font-medium">
+                        Email Address (for booking confirmation)
+                      </Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="your.email@example.com"
+                        value={userEmail}
+                        onChange={(e) => setUserEmail(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+
+                    {/* Payment Method Selection */}
                     <div className="space-y-4">
-                      <div>
-                        <Label htmlFor="email" className="text-sm font-medium">
-                          Email Address (for booking confirmation)
-                        </Label>
-                        <Input
-                          id="email"
-                          type="email"
-                          placeholder="your.email@example.com"
-                          value={userEmail}
-                          onChange={(e) => setUserEmail(e.target.value)}
-                          className="mt-1"
-                        />
+                      <Label className="text-sm font-medium">Payment Method</Label>
+                      
+                      <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                        {[
+                          { value: 'card', label: '💳 Card' },
+                          { value: 'paypal', label: '🏦 PayPal' },
+                          { value: 'apple_pay', label: '📱 Apple Pay' },
+                          { value: 'google_pay', label: '📱 Google Pay' },
+                          { value: 'bank_transfer', label: '🏛️ Bank Transfer' }
+                        ].map((method) => (
+                          <button
+                            key={method.value}
+                            type="button"
+                            onClick={() => setPaymentMethod(prev => ({ ...prev, type: method.value }))}
+                            className={`p-3 text-sm rounded-lg border transition-colors ${
+                              paymentMethod.type === method.value
+                                ? 'border-amber-500 bg-amber-50 text-amber-700'
+                                : 'border-gray-200 hover:border-amber-300'
+                            }`}
+                          >
+                            {method.label}
+                          </button>
+                        ))}
                       </div>
+
+                      {/* Card Payment Form */}
+                      {paymentMethod.type === 'card' && (
+                        <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                              <Label htmlFor="cardNumber" className="text-sm">Card Number</Label>
+                              <Input
+                                id="cardNumber"
+                                placeholder="1234 5678 9012 3456"
+                                value={paymentMethod.cardNumber}
+                                onChange={(e) => {
+                                  let value = e.target.value.replace(/\s/g, '').replace(/[^0-9]/gi, '');
+                                  value = value.match(/.{1,4}/g)?.join(' ') || value;
+                                  setPaymentMethod(prev => ({ ...prev, cardNumber: value }));
+                                }}
+                                maxLength={19}
+                              />
+                            </div>
+                            <div>
+                              <Label htmlFor="cardHolder" className="text-sm">Cardholder Name</Label>
+                              <Input
+                                id="cardHolder"
+                                placeholder="John Smith"
+                                value={paymentMethod.cardHolderName}
+                                onChange={(e) => setPaymentMethod(prev => ({ ...prev, cardHolderName: e.target.value }))}
+                              />
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <Label htmlFor="expiryMonth" className="text-sm">Month</Label>
+                              <Select value={paymentMethod.expiryMonth} onValueChange={(value) => setPaymentMethod(prev => ({ ...prev, expiryMonth: value }))}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="MM" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {Array.from({ length: 12 }, (_, i) => (
+                                    <SelectItem key={i + 1} value={(i + 1).toString().padStart(2, '0')}>
+                                      {(i + 1).toString().padStart(2, '0')}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label htmlFor="expiryYear" className="text-sm">Year</Label>
+                              <Select value={paymentMethod.expiryYear} onValueChange={(value) => setPaymentMethod(prev => ({ ...prev, expiryYear: value }))}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="YYYY" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {Array.from({ length: 20 }, (_, i) => (
+                                    <SelectItem key={2024 + i} value={(2024 + i).toString()}>
+                                      {2024 + i}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label htmlFor="cvv" className="text-sm">CVV</Label>
+                              <Input
+                                id="cvv"
+                                placeholder="123"
+                                value={paymentMethod.cvv}
+                                onChange={(e) => setPaymentMethod(prev => ({ ...prev, cvv: e.target.value.replace(/[^0-9]/g, '') }))}
+                                maxLength={4}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* PayPal Payment Form */}
+                      {paymentMethod.type === 'paypal' && (
+                        <div className="space-y-3 p-4 bg-blue-50 rounded-lg">
+                          <div>
+                            <Label htmlFor="paypalEmail" className="text-sm">PayPal Email Address</Label>
+                            <Input
+                              id="paypalEmail"
+                              type="email"
+                              placeholder="your.email@example.com"
+                              value={paymentMethod.paypalEmail}
+                              onChange={(e) => setPaymentMethod(prev => ({ ...prev, paypalEmail: e.target.value }))}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Bank Transfer Form */}
+                      {paymentMethod.type === 'bank_transfer' && (
+                        <div className="space-y-3 p-4 bg-green-50 rounded-lg">
+                          <div>
+                            <Label htmlFor="bankAccount" className="text-sm">Bank Account Number</Label>
+                            <Input
+                              id="bankAccount"
+                              placeholder="12345678"
+                              value={paymentMethod.bankAccount}
+                              onChange={(e) => setPaymentMethod(prev => ({ ...prev, bankAccount: e.target.value }))}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Digital Wallet Info */}
+                      {(paymentMethod.type === 'apple_pay' || paymentMethod.type === 'google_pay') && (
+                        <div className="p-4 bg-purple-50 rounded-lg">
+                          <p className="text-sm text-purple-700">
+                            You'll be redirected to {paymentMethod.type === 'apple_pay' ? 'Apple Pay' : 'Google Pay'} to complete your payment securely.
+                          </p>
+                        </div>
+                      )}
+                    </div>
 
                       {(() => {
                         const totalCost = selectedFlight.price + 
