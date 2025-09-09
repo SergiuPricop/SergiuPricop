@@ -317,6 +317,16 @@ function App() {
     setShowSummary(false);
     setBookingConfirmation(null);
     setUserEmail('');
+    setPaymentMethod({
+      type: 'card',
+      cardNumber: '',
+      cardHolderName: '',
+      expiryMonth: '',
+      expiryYear: '',
+      cvv: '',
+      paypalEmail: '',
+      bankAccount: ''
+    });
     setFormData({
       budget: '',
       origin: '',
