@@ -742,14 +742,38 @@ function App() {
                     {tripSuggestion.hotels.map((hotel, index) => (
                       <div 
                         key={hotel.id} 
-                        className={`border rounded-lg p-4 cursor-pointer transition-all duration-200 ${
+                        className={`border rounded-lg overflow-hidden cursor-pointer transition-all duration-200 ${
                           selectedHotel?.id === hotel.id 
                             ? 'border-purple-500 bg-purple-50 shadow-md' 
                             : 'border-gray-200 hover:border-purple-300 hover:shadow-sm'
                         }`}
                         onClick={() => setSelectedHotel(hotel)}
                       >
-                        <div className="space-y-3">
+                        {/* Hotel Image */}
+                        {hotel.image_url && (
+                          <div className="relative h-40 overflow-hidden">
+                            <img 
+                              src={hotel.image_url} 
+                              alt={hotel.name}
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute top-2 right-2">
+                              <input
+                                type="radio"
+                                checked={selectedHotel?.id === hotel.id}
+                                onChange={() => setSelectedHotel(hotel)}
+                                className="w-4 h-4 text-purple-600"
+                              />
+                            </div>
+                            {selectedHotel?.id === hotel.id && (
+                              <div className="absolute bottom-2 right-2">
+                                <Badge className="bg-purple-500">Selected</Badge>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        
+                        <div className="p-4 space-y-3">
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <h4 className="font-semibold text-gray-900 truncate">{hotel.name}</h4>
@@ -765,12 +789,14 @@ function App() {
                                 </div>
                               )}
                             </div>
-                            <input
-                              type="radio"
-                              checked={selectedHotel?.id === hotel.id}
-                              onChange={() => setSelectedHotel(hotel)}
-                              className="w-4 h-4 text-purple-600 ml-2"
-                            />
+                            {!hotel.image_url && (
+                              <input
+                                type="radio"
+                                checked={selectedHotel?.id === hotel.id}
+                                onChange={() => setSelectedHotel(hotel)}
+                                className="w-4 h-4 text-purple-600 ml-2"
+                              />
+                            )}
                           </div>
                           
                           <div className="text-sm text-gray-600">
@@ -790,7 +816,7 @@ function App() {
                             <div className="text-sm text-gray-500">per night</div>
                           </div>
                           
-                          {selectedHotel?.id === hotel.id && (
+                          {selectedHotel?.id === hotel.id && !hotel.image_url && (
                             <Badge className="bg-purple-500 w-full justify-center">Selected</Badge>
                           )}
                         </div>
