@@ -241,20 +241,51 @@ function App() {
       return;
     }
 
-    try {
-      const bookingData = {
-        destination_id: tripSuggestion.destination.id,
-        selected_flight_id: selectedFlight.id,
-        selected_hotel_id: selectedHotel.id,
-        user_email: userEmail
-      };
+    // Validate payment method
+    if (paymentMethod.type === 'card') {
+      if (!paymentMethod.cardNumber || !paymentMethod.cardHolderName || !paymentMethod.cvv || !paymentMethod.expiryMonth || !paymentMethod.expiryYear) {
+        toast.error('Please fill in all card details');
+        return;
+      }
+    } else if (paymentMethod.type === 'paypal') {
+      if (!paymentMethod.paypalEmail) {
+        toast.error('Please provide PayPal email');
+        return;
+      }
+    } else if (paymentMethod.type === 'bank_transfer') {
+      if (!paymentMethod.bankAccount) {
+        toast.error('Please provide bank account details');
+        return;
+      }
+    }
 
-      const response = await axios.post(`${API}/book-trip`, bookingData);
-      
+    setIsProcessingPayment(true);
+
+    try {
       // Calculate actual total cost
       const totalCost = selectedFlight.price + 
                        selectedHotel.price * tripSuggestion.days_available + 
                        (tripSuggestion.destination.average_cost_per_day * 0.79 * tripSuggestion.days_available);
+
+      const bookingData = {
+        destination_id: tripSuggestion.destination.id,
+        selected_flight_id: selectedFlight.id,
+        selected_hotel_id: selectedHotel.id,
+        user_email: userEmail,
+        total_amount: totalCost,
+        payment_method: {
+          type: paymentMethod.type,
+          card_number: paymentMethod.cardNumber,
+          card_holder_name: paymentMethod.cardHolderName,
+          expiry_month: paymentMethod.expiryMonth ? parseInt(paymentMethod.expiryMonth) : null,
+          expiry_year: paymentMethod.expiryYear ? parseInt(paymentMethod.expiryYear) : null,
+          cvv: paymentMethod.cvv,
+          paypal_email: paymentMethod.paypalEmail,
+          bank_account: paymentMethod.bankAccount
+        }
+      };
+
+      const response = await axios.post(`${API}/book-trip`, bookingData);
       
       // Set booking confirmation with all details
       setBookingConfirmation({
@@ -268,11 +299,14 @@ function App() {
       });
       
       setShowSummary(true);
-      toast.success('Trip booked successfully! Check your email for confirmation.');
+      toast.success('Payment processed and trip booked successfully!');
       
     } catch (error) {
       console.error('Booking error:', error);
-      toast.error('Failed to book trip. Please try again.');
+      const errorMessage = error.response?.data?.detail || 'Failed to process payment and booking. Please try again.';
+      toast.error(errorMessage);
+    } finally {
+      setIsProcessingPayment(false);
     }
   };
 
