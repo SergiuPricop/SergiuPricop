@@ -806,7 +806,7 @@ function App() {
                         <span className="text-amber-600">
                           {formatPrice(
                             selectedFlight.price + selectedHotel.price * tripSuggestion.days_available,
-                            'USD'
+                            'GBP'
                           )}
                         </span>
                       </div>
