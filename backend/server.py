@@ -510,10 +510,14 @@ async def get_random_destination(preferences: TravelPreferences):
                     # Get weather info
                     weather = await get_weather_info(destination.city)
                     
+                    # Sort flights and hotels by price and return only those that help stay within budget
+                    gbp_flights.sort(key=lambda x: x.price)
+                    gbp_hotels.sort(key=lambda x: x.price)
+                    
                     return TripSuggestion(
                         destination=destination,
-                        flights=affordable_flights[:5],  # Return top 5 affordable flights
-                        hotels=affordable_hotels[:5],   # Return top 5 affordable hotels
+                        flights=gbp_flights[:5],  # Return top 5 cheapest flights
+                        hotels=gbp_hotels[:5],   # Return top 5 cheapest hotels
                         weather=weather,
                         estimated_total_cost=total_cost,
                         days_available=days
