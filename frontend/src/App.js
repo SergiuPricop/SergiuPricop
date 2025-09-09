@@ -48,7 +48,7 @@ function App() {
     try {
       const requestData = {
         budget: parseFloat(formData.budget),
-        departure_date: departureDate.toISOString().split('T')[0],
+        departure_date: departureDate ? departureDate.toISOString().split('T')[0] : null,
         return_date: returnDate ? returnDate.toISOString().split('T')[0] : null,
         origin: formData.origin.toUpperCase(),
         passengers: formData.passengers,
