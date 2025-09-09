@@ -527,11 +527,84 @@ async def get_random_destination(preferences: TravelPreferences):
                 logging.warning(f"Error processing destination {destination_data.get('city', 'Unknown')}: {e}")
                 continue
         
-        # If no destination found within budget, suggest the most affordable option with a warning
-        raise HTTPException(
-            status_code=404, 
-            detail=f"No complete trips found within your £{max_budget} budget. Try increasing your budget or reducing trip duration."
-        )
+        # If no destination found within budget, return the cheapest available option with a warning
+        try:
+            # Get the cheapest destination option
+            destination_data = min(all_destinations, key=lambda x: x['average_cost_per_day'])
+            destination = Destination(**destination_data)
+            
+            # Get image
+            image_url = await get_destination_image(destination.city, destination.country)
+            if image_url:
+                destination.image_url = image_url
+            
+            # Get basic flight and hotel data
+            departure_str = departure_date.strftime('%Y-%m-%d')
+            return_str = return_date.strftime('%Y-%m-%d')
+            
+            flights = await search_flights(
+                origin=preferences.origin,
+                destination=destination.airport_code,
+                departure_date=departure_str,
+                return_date=return_str,
+                passengers=preferences.passengers,
+                cabin_class=preferences.cabin_class
+            )
+            
+            city_code_mapping = {
+                "Paris": "PAR", "Tokyo": "TYO", "London": "LON", "Barcelona": "BCN",
+                "Bangkok": "BKK", "Sydney": "SYD", "Dubai": "DXB", "Rome": "ROM"
+            }
+            city_code = city_code_mapping.get(destination.city, destination.airport_code[:3])
+            
+            hotels = await search_hotels(city_code, departure_str, return_str)
+            
+            # Convert to GBP
+            def convert_to_gbp(price, currency):
+                if currency == 'EUR':
+                    return price * 0.85
+                elif currency == 'USD':
+                    return price * 0.79
+                else:
+                    return price
+            
+            gbp_flights = []
+            for flight in flights:
+                flight_copy = flight.copy()
+                flight_copy.price = convert_to_gbp(flight.price, flight.currency)
+                flight_copy.currency = 'GBP'
+                gbp_flights.append(flight_copy)
+            
+            gbp_hotels = []
+            for hotel in hotels:
+                hotel_copy = hotel.copy()
+                hotel_copy.price = convert_to_gbp(hotel.price, hotel.currency)
+                hotel_copy.currency = 'GBP'
+                gbp_hotels.append(hotel_copy)
+            
+            # Calculate minimum cost
+            min_flight_cost = min([f.price for f in gbp_flights]) if gbp_flights else 500
+            min_hotel_cost = min([h.price for h in gbp_hotels]) if gbp_hotels else 100
+            daily_cost_gbp = destination.average_cost_per_day * 0.79
+            total_cost = min_flight_cost + (min_hotel_cost * days) + (daily_cost_gbp * days)
+            
+            weather = await get_weather_info(destination.city)
+            
+            return TripSuggestion(
+                destination=destination,
+                flights=sorted(gbp_flights, key=lambda x: x.price)[:5] if gbp_flights else [],
+                hotels=sorted(gbp_hotels, key=lambda x: x.price)[:5] if gbp_hotels else [],
+                weather=weather,
+                estimated_total_cost=total_cost,
+                days_available=days
+            )
+            
+        except Exception as e:
+            logging.error(f"Error creating fallback suggestion: {e}")
+            raise HTTPException(
+                status_code=404, 
+                detail=f"No trips found within your £{max_budget} budget. Try increasing your budget or reducing trip duration."
+            )
         
     except HTTPException:
         raise
