@@ -770,7 +770,19 @@ async def get_weather_endpoint(city: str):
         logging.error(f"Weather endpoint error: {e}")
         raise HTTPException(status_code=500, detail="Error fetching weather data")
 
-@api_router.post("/book-trip")
+class BookingConfirmation(BaseModel):
+    booking_id: str
+    status: str
+    destination_id: str
+    selected_flight_id: Optional[str]
+    selected_hotel_id: Optional[str]
+    user_email: Optional[str]
+    booking_date: str
+    confirmation_number: str
+    message: str
+    estimated_total_cost: float
+    
+@api_router.post("/book-trip", response_model=BookingConfirmation)
 async def book_trip(booking: BookingRequest):
     """Process trip booking with selected flight and hotel"""
     try:
@@ -778,20 +790,23 @@ async def book_trip(booking: BookingRequest):
         # For now, we'll just return a confirmation
         
         booking_id = str(uuid.uuid4())
+        confirmation_number = f"LT{datetime.now().strftime('%Y%m%d')}{booking_id[:8].upper()}"
         
-        booking_confirmation = {
-            "booking_id": booking_id,
-            "status": "confirmed",
-            "destination_id": booking.destination_id,
-            "selected_flight_id": booking.selected_flight_id,
-            "selected_hotel_id": booking.selected_hotel_id,
-            "user_email": booking.user_email,
-            "booking_date": datetime.now(timezone.utc).isoformat(),
-            "message": "Your trip has been booked successfully! Confirmation details will be sent to your email."
-        }
+        booking_confirmation = BookingConfirmation(
+            booking_id=booking_id,
+            status="confirmed",
+            destination_id=booking.destination_id,
+            selected_flight_id=booking.selected_flight_id,
+            selected_hotel_id=booking.selected_hotel_id,
+            user_email=booking.user_email,
+            booking_date=datetime.now(timezone.utc).isoformat(),
+            confirmation_number=confirmation_number,
+            message="Your trip has been booked successfully! Confirmation details will be sent to your email.",
+            estimated_total_cost=0.0  # Will be calculated based on selections
+        )
         
         # Store booking in database (for demonstration)
-        booking_dict = dict(booking_confirmation)
+        booking_dict = booking_confirmation.dict()
         await db.bookings.insert_one(booking_dict)
         
         return booking_confirmation
@@ -799,6 +814,30 @@ async def book_trip(booking: BookingRequest):
     except Exception as e:
         logging.error(f"Booking error: {e}")
         raise HTTPException(status_code=500, detail="Error processing booking")
+
+@api_router.get("/booking/{booking_id}")
+async def get_booking_details(booking_id: str):
+    """Get detailed booking information for summary screen"""
+    try:
+        booking = await db.bookings.find_one({"booking_id": booking_id})
+        
+        if not booking:
+            raise HTTPException(status_code=404, detail="Booking not found")
+        
+        # Get destination details
+        destination = await db.destinations.find_one({"id": booking["destination_id"]})
+        
+        # In a real app, we would also fetch the selected flight and hotel details
+        # For now, we'll return the booking with destination info
+        
+        return {
+            "booking": booking,
+            "destination": destination
+        }
+        
+    except Exception as e:
+        logging.error(f"Error fetching booking details: {e}")
+        raise HTTPException(status_code=500, detail="Error fetching booking details")
 
 @api_router.get("/bookings")
 async def get_bookings():
