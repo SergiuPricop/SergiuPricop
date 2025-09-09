@@ -582,6 +582,76 @@ async def get_bookings():
         logging.error(f"Error fetching bookings: {e}")
         raise HTTPException(status_code=500, detail="Error fetching bookings")
 
+@api_router.get("/nearest-airport")
+async def get_nearest_airport(lat: float, lon: float):
+    """Get the nearest airport based on coordinates"""
+    try:
+        # Major airports database
+        airports = [
+            # UK Airports
+            {"code": "LHR", "name": "London Heathrow", "lat": 51.4700, "lon": -0.4543, "city": "London", "country": "UK"},
+            {"code": "LGW", "name": "London Gatwick", "lat": 51.1537, "lon": -0.1821, "city": "London", "country": "UK"},
+            {"code": "STN", "name": "London Stansted", "lat": 51.8860, "lon": 0.2389, "city": "London", "country": "UK"},
+            {"code": "LTN", "name": "London Luton", "lat": 51.8747, "lon": -0.3683, "city": "London", "country": "UK"},
+            {"code": "MAN", "name": "Manchester", "lat": 53.3537, "lon": -2.2750, "city": "Manchester", "country": "UK"},
+            {"code": "EDI", "name": "Edinburgh", "lat": 55.9500, "lon": -3.3725, "city": "Edinburgh", "country": "UK"},
+            {"code": "BHX", "name": "Birmingham", "lat": 52.4539, "lon": -1.7481, "city": "Birmingham", "country": "UK"},
+            {"code": "GLA", "name": "Glasgow", "lat": 55.8719, "lon": -4.4331, "city": "Glasgow", "country": "UK"},
+            
+            # European Airports
+            {"code": "CDG", "name": "Paris Charles de Gaulle", "lat": 49.0097, "lon": 2.5479, "city": "Paris", "country": "France"},
+            {"code": "AMS", "name": "Amsterdam Schiphol", "lat": 52.3086, "lon": 4.7639, "city": "Amsterdam", "country": "Netherlands"},
+            {"code": "FRA", "name": "Frankfurt", "lat": 50.0379, "lon": 8.5622, "city": "Frankfurt", "country": "Germany"},
+            {"code": "MAD", "name": "Madrid Barajas", "lat": 40.4839, "lon": -3.5680, "city": "Madrid", "country": "Spain"},
+            {"code": "BCN", "name": "Barcelona El Prat", "lat": 41.2974, "lon": 2.0833, "city": "Barcelona", "country": "Spain"},
+            {"code": "FCO", "name": "Rome Fiumicino", "lat": 41.7999, "lon": 12.2462, "city": "Rome", "country": "Italy"},
+            
+            # US Airports
+            {"code": "JFK", "name": "New York JFK", "lat": 40.6413, "lon": -73.7781, "city": "New York", "country": "USA"},
+            {"code": "LAX", "name": "Los Angeles", "lat": 33.9425, "lon": -118.4081, "city": "Los Angeles", "country": "USA"},
+            {"code": "ORD", "name": "Chicago O'Hare", "lat": 41.9742, "lon": -87.9073, "city": "Chicago", "country": "USA"},
+            
+            # Other Major Airports
+            {"code": "DXB", "name": "Dubai International", "lat": 25.2532, "lon": 55.3657, "city": "Dubai", "country": "UAE"},
+            {"code": "SIN", "name": "Singapore Changi", "lat": 1.3644, "lon": 103.9915, "city": "Singapore", "country": "Singapore"},
+            {"code": "NRT", "name": "Tokyo Narita", "lat": 35.7720, "lon": 140.3929, "city": "Tokyo", "country": "Japan"},
+            {"code": "SYD", "name": "Sydney Kingsford Smith", "lat": -33.9399, "lon": 151.1753, "city": "Sydney", "country": "Australia"}
+        ]
+        
+        def calculate_distance(lat1, lon1, lat2, lon2):
+            from math import radians, cos, sin, asin, sqrt
+            
+            # Convert decimal degrees to radians
+            lat1, lon1, lat2, lon2 = map(radians, [lat1, lon1, lat2, lon2])
+            
+            # Haversine formula
+            dlat = lat2 - lat1
+            dlon = lon2 - lon1
+            a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlon/2)**2
+            c = 2 * asin(sqrt(a))
+            r = 6371  # Radius of earth in kilometers
+            return c * r
+        
+        # Find closest airport
+        closest_airport = None
+        min_distance = float('inf')
+        
+        for airport in airports:
+            distance = calculate_distance(lat, lon, airport['lat'], airport['lon'])
+            if distance < min_distance:
+                min_distance = distance
+                closest_airport = airport
+        
+        if closest_airport:
+            closest_airport['distance_km'] = round(min_distance, 1)
+            return closest_airport
+        else:
+            raise HTTPException(status_code=404, detail="No airports found")
+            
+    except Exception as e:
+        logging.error(f"Error finding nearest airport: {e}")
+        raise HTTPException(status_code=500, detail="Error finding nearest airport")
+
 # Include the router in the main app
 app.include_router(api_router)
 
