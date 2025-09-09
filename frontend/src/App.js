@@ -90,6 +90,98 @@ function App() {
     return duration.replace('PT', '').replace('H', 'h ').replace('M', 'm');
   };
 
+  // Major airports database with coordinates
+  const majorAirports = [
+    // UK Airports
+    { code: 'LHR', name: 'London Heathrow', lat: 51.4700, lon: -0.4543, city: 'London', country: 'UK' },
+    { code: 'LGW', name: 'London Gatwick', lat: 51.1537, lon: -0.1821, city: 'London', country: 'UK' },
+    { code: 'STN', name: 'London Stansted', lat: 51.8860, lon: 0.2389, city: 'London', country: 'UK' },
+    { code: 'LTN', name: 'London Luton', lat: 51.8747, lon: -0.3683, city: 'London', country: 'UK' },
+    { code: 'MAN', name: 'Manchester', lat: 53.3537, lon: -2.2750, city: 'Manchester', country: 'UK' },
+    { code: 'EDI', name: 'Edinburgh', lat: 55.9500, lon: -3.3725, city: 'Edinburgh', country: 'UK' },
+    { code: 'BHX', name: 'Birmingham', lat: 52.4539, lon: -1.7481, city: 'Birmingham', country: 'UK' },
+    
+    // European Airports
+    { code: 'CDG', name: 'Paris Charles de Gaulle', lat: 49.0097, lon: 2.5479, city: 'Paris', country: 'France' },
+    { code: 'AMS', name: 'Amsterdam Schiphol', lat: 52.3086, lon: 4.7639, city: 'Amsterdam', country: 'Netherlands' },
+    { code: 'FRA', name: 'Frankfurt', lat: 50.0379, lon: 8.5622, city: 'Frankfurt', country: 'Germany' },
+    { code: 'MAD', name: 'Madrid Barajas', lat: 40.4839, lon: -3.5680, city: 'Madrid', country: 'Spain' },
+    { code: 'BCN', name: 'Barcelona El Prat', lat: 41.2974, lon: 2.0833, city: 'Barcelona', country: 'Spain' },
+    { code: 'FCO', name: 'Rome Fiumicino', lat: 41.7999, lon: 12.2462, city: 'Rome', country: 'Italy' },
+    
+    // US Airports
+    { code: 'JFK', name: 'New York JFK', lat: 40.6413, lon: -73.7781, city: 'New York', country: 'USA' },
+    { code: 'LAX', name: 'Los Angeles', lat: 33.9425, lon: -118.4081, city: 'Los Angeles', country: 'USA' },
+    { code: 'ORD', name: 'Chicago O\'Hare', lat: 41.9742, lon: -87.9073, city: 'Chicago', country: 'USA' },
+    { code: 'MIA', name: 'Miami', lat: 25.7959, lon: -80.2870, city: 'Miami', country: 'USA' },
+    
+    // Other Major Airports
+    { code: 'DXB', name: 'Dubai International', lat: 25.2532, lon: 55.3657, city: 'Dubai', country: 'UAE' },
+    { code: 'SIN', name: 'Singapore Changi', lat: 1.3644, lon: 103.9915, city: 'Singapore', country: 'Singapore' },
+    { code: 'NRT', name: 'Tokyo Narita', lat: 35.7720, lon: 140.3929, city: 'Tokyo', country: 'Japan' },
+    { code: 'SYD', name: 'Sydney Kingsford Smith', lat: -33.9399, lon: 151.1753, city: 'Sydney', country: 'Australia' }
+  ];
+
+  const calculateDistance = (lat1, lon1, lat2, lon2) => {
+    const R = 6371; // Earth's radius in kilometers
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat/2) * Math.sin(dLat/2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+      Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  };
+
+  const findClosestAirport = (userLat, userLon) => {
+    let closestAirport = majorAirports[0];
+    let minDistance = calculateDistance(userLat, userLon, closestAirport.lat, closestAirport.lon);
+
+    majorAirports.forEach(airport => {
+      const distance = calculateDistance(userLat, userLon, airport.lat, airport.lon);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestAirport = airport;
+      }
+    });
+
+    return { ...closestAirport, distance: Math.round(minDistance) };
+  };
+
+  const detectLocation = async () => {
+    setIsDetectingLocation(true);
+    
+    if (!navigator.geolocation) {
+      toast.error('Geolocation is not supported by this browser');
+      setIsDetectingLocation(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        const closestAirport = findClosestAirport(latitude, longitude);
+        
+        setUserLocation({ lat: latitude, lon: longitude, airport: closestAirport });
+        handleInputChange('origin', closestAirport.code);
+        
+        toast.success(`Location detected! Closest airport: ${closestAirport.name} (${closestAirport.code}) - ${closestAirport.distance}km away`);
+        setIsDetectingLocation(false);
+      },
+      (error) => {
+        console.error('Geolocation error:', error);
+        toast.error('Unable to detect location. Please enter your airport manually.');
+        setIsDetectingLocation(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 300000 // 5 minutes
+      }
+    );
+  };
+
   const handleBookTrip = async () => {
     if (!selectedFlight || !selectedHotel || !userEmail) {
       toast.error('Please select a flight, hotel, and provide your email');
