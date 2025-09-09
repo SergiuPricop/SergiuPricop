@@ -257,20 +257,53 @@ async def search_hotels(city_code: str, check_in: str, check_out: str) -> List[H
         return []
 
 async def get_weather_info(city: str) -> Optional[WeatherInfo]:
-    """Get weather information for a city"""
-    # For now, return mock weather data
-    # In production, you would integrate with OpenWeatherMap API
-    weather_data = {
-        "Paris": WeatherInfo(temperature=18.5, description="Partly cloudy", humidity=65, wind_speed=12.3),
-        "Tokyo": WeatherInfo(temperature=22.1, description="Clear sky", humidity=58, wind_speed=8.7),
-        "London": WeatherInfo(temperature=15.2, description="Light rain", humidity=78, wind_speed=15.1),
-        "Barcelona": WeatherInfo(temperature=24.8, description="Sunny", humidity=52, wind_speed=9.4),
-        "Bangkok": WeatherInfo(temperature=32.5, description="Hot and humid", humidity=82, wind_speed=6.2),
-        "Sydney": WeatherInfo(temperature=20.3, description="Partly cloudy", humidity=61, wind_speed=11.8),
-        "Dubai": WeatherInfo(temperature=35.7, description="Clear and hot", humidity=45, wind_speed=7.9),
-        "Rome": WeatherInfo(temperature=21.4, description="Sunny", humidity=59, wind_speed=10.5)
-    }
-    return weather_data.get(city)
+    """Get real weather information for a city using OpenWeatherMap API"""
+    try:
+        api_key = os.environ.get('OPENWEATHER_API_KEY')
+        if not api_key:
+            logging.warning("OpenWeatherMap API key not found, using mock data")
+            # Fallback to mock data
+            weather_data = {
+                "Paris": WeatherInfo(temperature=18.5, description="Partly cloudy", humidity=65, wind_speed=12.3),
+                "Tokyo": WeatherInfo(temperature=22.1, description="Clear sky", humidity=58, wind_speed=8.7),
+                "London": WeatherInfo(temperature=15.2, description="Light rain", humidity=78, wind_speed=15.1),
+                "Barcelona": WeatherInfo(temperature=24.8, description="Sunny", humidity=52, wind_speed=9.4),
+                "Bangkok": WeatherInfo(temperature=32.5, description="Hot and humid", humidity=82, wind_speed=6.2),
+                "Sydney": WeatherInfo(temperature=20.3, description="Partly cloudy", humidity=61, wind_speed=11.8),
+                "Dubai": WeatherInfo(temperature=35.7, description="Clear and hot", humidity=45, wind_speed=7.9),
+                "Rome": WeatherInfo(temperature=21.4, description="Sunny", humidity=59, wind_speed=10.5)
+            }
+            return weather_data.get(city)
+        
+        # Make request to OpenWeatherMap API
+        async with httpx.AsyncClient() as client:
+            url = f"http://api.openweathermap.org/data/2.5/weather"
+            params = {
+                'q': city,
+                'appid': api_key,
+                'units': 'metric'  # For Celsius
+            }
+            
+            response = await client.get(url, params=params)
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                weather_info = WeatherInfo(
+                    temperature=data['main']['temp'],
+                    description=data['weather'][0]['description'].title(),
+                    humidity=data['main']['humidity'],
+                    wind_speed=data['wind'].get('speed', 0) * 3.6  # Convert m/s to km/h
+                )
+                
+                return weather_info
+            else:
+                logging.error(f"OpenWeatherMap API error: {response.status_code}")
+                return None
+                
+    except Exception as e:
+        logging.error(f"Weather API error: {e}")
+        return None
 
 @api_router.post("/random-destination", response_model=TripSuggestion)
 async def get_random_destination(preferences: TravelPreferences):
