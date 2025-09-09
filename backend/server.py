@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Query
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime
-
+from datetime import datetime, date, timezone
+from amadeus import Client, ResponseError
+import httpx
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,38 +21,375 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+# Amadeus Client
+amadeus = Client(
+    client_id=os.environ['AMADEUS_CLIENT_ID'],
+    client_secret=os.environ['AMADEUS_CLIENT_SECRET'],
+    hostname=os.environ.get('AMADEUS_HOSTNAME', 'test').lower()
+)
+
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="LuckyTrip Travel API", version="1.0.0")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-
 # Define Models
-class StatusCheck(BaseModel):
+class TravelPreferences(BaseModel):
+    budget: float = Field(..., description="Total budget for the trip")
+    departure_date: date = Field(..., description="Departure date")
+    return_date: Optional[date] = Field(None, description="Return date for round trips")
+    origin: str = Field(..., description="Origin airport code (IATA)")
+    passengers: int = Field(1, description="Number of passengers")
+    cabin_class: str = Field("ECONOMY", description="Cabin class preference")
+    trip_type: Optional[str] = Field("ROUND_TRIP", description="Trip type: ONE_WAY or ROUND_TRIP")
+
+class FlightOffer(BaseModel):
+    id: str
+    price: float
+    currency: str
+    airline: str
+    departure_time: str
+    arrival_time: str
+    duration: str
+    stops: int
+    origin: str
+    destination: str
+
+class HotelOffer(BaseModel):
+    id: str
+    name: str
+    price: float
+    currency: str
+    rating: Optional[float]
+    address: str
+    description: Optional[str]
+
+class WeatherInfo(BaseModel):
+    temperature: float
+    description: str
+    humidity: int
+    wind_speed: float
+
+class Destination(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    city: str
+    country: str
+    airport_code: str
+    description: str
+    average_cost_per_day: float
+    popular_attractions: List[str]
+    best_time_to_visit: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class TripSuggestion(BaseModel):
+    destination: Destination
+    flights: List[FlightOffer]
+    hotels: List[HotelOffer]
+    weather: Optional[WeatherInfo]
+    estimated_total_cost: float
+    days_available: int
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+# Sample destinations data
+SAMPLE_DESTINATIONS = [
+    {
+        "city": "Paris", "country": "France", "airport_code": "CDG",
+        "description": "The City of Light, famous for its art, fashion, and romance",
+        "average_cost_per_day": 120.0,
+        "popular_attractions": ["Eiffel Tower", "Louvre Museum", "Notre-Dame Cathedral", "Arc de Triomphe"],
+        "best_time_to_visit": "April-June, September-October"
+    },
+    {
+        "city": "Tokyo", "country": "Japan", "airport_code": "NRT",
+        "description": "Modern metropolis blending traditional culture with cutting-edge technology",
+        "average_cost_per_day": 140.0,
+        "popular_attractions": ["Senso-ji Temple", "Tokyo Skytree", "Shibuya Crossing", "Imperial Palace"],
+        "best_time_to_visit": "March-May, September-November"
+    },
+    {
+        "city": "London", "country": "United Kingdom", "airport_code": "LHR",
+        "description": "Historic capital with royal palaces, world-class museums, and vibrant culture",
+        "average_cost_per_day": 150.0,
+        "popular_attractions": ["Big Ben", "London Eye", "British Museum", "Tower of London"],
+        "best_time_to_visit": "May-September"
+    },
+    {
+        "city": "Barcelona", "country": "Spain", "airport_code": "BCN",
+        "description": "Mediterranean paradise with stunning architecture and vibrant nightlife",
+        "average_cost_per_day": 90.0,
+        "popular_attractions": ["Sagrada Familia", "Park Güell", "Gothic Quarter", "La Rambla"],
+        "best_time_to_visit": "April-June, September-October"
+    },
+    {
+        "city": "Bangkok", "country": "Thailand", "airport_code": "BKK",
+        "description": "Bustling capital with ornate temples, floating markets, and street food",
+        "average_cost_per_day": 60.0,
+        "popular_attractions": ["Grand Palace", "Wat Pho", "Chatuchak Market", "Khao San Road"],
+        "best_time_to_visit": "November-March"
+    },
+    {
+        "city": "Sydney", "country": "Australia", "airport_code": "SYD",
+        "description": "Harbor city with iconic opera house and beautiful beaches",
+        "average_cost_per_day": 130.0,
+        "popular_attractions": ["Sydney Opera House", "Harbour Bridge", "Bondi Beach", "The Rocks"],
+        "best_time_to_visit": "September-November, March-May"
+    },
+    {
+        "city": "Dubai", "country": "UAE", "airport_code": "DXB",
+        "description": "Luxury desert city with modern architecture and world-class shopping",
+        "average_cost_per_day": 180.0,
+        "popular_attractions": ["Burj Khalifa", "Dubai Mall", "Palm Jumeirah", "Dubai Marina"],
+        "best_time_to_visit": "November-March"
+    },
+    {
+        "city": "Rome", "country": "Italy", "airport_code": "FCO",
+        "description": "Eternal city with ancient ruins, Vatican treasures, and incredible cuisine",
+        "average_cost_per_day": 110.0,
+        "popular_attractions": ["Colosseum", "Vatican City", "Trevi Fountain", "Roman Forum"],
+        "best_time_to_visit": "April-June, September-October"
+    }
+]
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+async def initialize_destinations():
+    """Initialize sample destinations in database if not exists"""
+    try:
+        count = await db.destinations.count_documents({})
+        if count == 0:
+            for dest_data in SAMPLE_DESTINATIONS:
+                destination = Destination(**dest_data)
+                await db.destinations.insert_one(destination.dict())
+            logging.info(f"Initialized {len(SAMPLE_DESTINATIONS)} destinations")
+    except Exception as e:
+        logging.error(f"Error initializing destinations: {e}")
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+async def search_flights(origin: str, destination: str, departure_date: str, return_date: Optional[str] = None, passengers: int = 1, cabin_class: str = "ECONOMY") -> List[FlightOffer]:
+    """Search for flights using Amadeus API"""
+    try:
+        search_params = {
+            'originLocationCode': origin,
+            'destinationLocationCode': destination,
+            'departureDate': departure_date,
+            'adults': passengers,
+            'travelClass': cabin_class,
+            'max': 10
+        }
+        
+        if return_date:
+            search_params['returnDate'] = return_date
+        
+        response = amadeus.shopping.flight_offers_search.get(**search_params)
+        flights = []
+        
+        for offer in response.data:
+            # Extract flight details
+            outbound = offer['itineraries'][0]['segments'][0]
+            price_info = offer['price']
+            
+            flight = FlightOffer(
+                id=offer['id'],
+                price=float(price_info['total']),
+                currency=price_info['currency'],
+                airline=outbound['carrierCode'],
+                departure_time=outbound['departure']['at'],
+                arrival_time=outbound['arrival']['at'],
+                duration=offer['itineraries'][0]['duration'],
+                stops=len(offer['itineraries'][0]['segments']) - 1,
+                origin=outbound['departure']['iataCode'],
+                destination=outbound['arrival']['iataCode']
+            )
+            flights.append(flight)
+        
+        return flights[:5]  # Return top 5 offers
+        
+    except ResponseError as error:
+        logging.error(f"Amadeus API error: {error}")
+        return []
+    except Exception as e:
+        logging.error(f"Flight search error: {e}")
+        return []
+
+async def search_hotels(city_code: str, check_in: str, check_out: str) -> List[HotelOffer]:
+    """Search for hotels using Amadeus API"""
+    try:
+        # First get hotel list for the city
+        hotel_list = amadeus.reference_data.locations.hotels.by_city.get(cityCode=city_code)
+        
+        if not hotel_list.data:
+            return []
+        
+        # Get hotel IDs (limit to first 10)
+        hotel_ids = [hotel['hotelId'] for hotel in hotel_list.data[:10]]
+        
+        # Search for hotel offers
+        hotel_search = amadeus.shopping.hotel_offers_search.get(
+            hotelIds=','.join(hotel_ids),
+            checkInDate=check_in,
+            checkOutDate=check_out
+        )
+        
+        hotels = []
+        for hotel_data in hotel_search.data[:5]:  # Top 5 hotels
+            hotel_info = hotel_data['hotel']
+            offers = hotel_data.get('offers', [])
+            
+            if offers:
+                best_offer = min(offers, key=lambda x: float(x['price']['total']))
+                
+                hotel = HotelOffer(
+                    id=hotel_info['hotelId'],
+                    name=hotel_info['name'],
+                    price=float(best_offer['price']['total']),
+                    currency=best_offer['price']['currency'],
+                    rating=hotel_info.get('rating'),
+                    address=hotel_info.get('address', {}).get('lines', [''])[0],
+                    description=hotel_info.get('description', {}).get('text', '')
+                )
+                hotels.append(hotel)
+        
+        return hotels
+        
+    except ResponseError as error:
+        logging.error(f"Amadeus hotel search error: {error}")
+        return []
+    except Exception as e:
+        logging.error(f"Hotel search error: {e}")
+        return []
+
+async def get_weather_info(city: str) -> Optional[WeatherInfo]:
+    """Get weather information for a city"""
+    # For now, return mock weather data
+    # In production, you would integrate with OpenWeatherMap API
+    weather_data = {
+        "Paris": WeatherInfo(temperature=18.5, description="Partly cloudy", humidity=65, wind_speed=12.3),
+        "Tokyo": WeatherInfo(temperature=22.1, description="Clear sky", humidity=58, wind_speed=8.7),
+        "London": WeatherInfo(temperature=15.2, description="Light rain", humidity=78, wind_speed=15.1),
+        "Barcelona": WeatherInfo(temperature=24.8, description="Sunny", humidity=52, wind_speed=9.4),
+        "Bangkok": WeatherInfo(temperature=32.5, description="Hot and humid", humidity=82, wind_speed=6.2),
+        "Sydney": WeatherInfo(temperature=20.3, description="Partly cloudy", humidity=61, wind_speed=11.8),
+        "Dubai": WeatherInfo(temperature=35.7, description="Clear and hot", humidity=45, wind_speed=7.9),
+        "Rome": WeatherInfo(temperature=21.4, description="Sunny", humidity=59, wind_speed=10.5)
+    }
+    return weather_data.get(city)
+
+@api_router.post("/random-destination", response_model=TripSuggestion)
+async def get_random_destination(preferences: TravelPreferences):
+    """Get a random destination suggestion based on budget and preferences"""
+    try:
+        # Get destinations that fit the budget
+        budget_per_day = preferences.budget / 7  # Assume 7-day trip
+        
+        # Query destinations from database
+        suitable_destinations = await db.destinations.find({
+            "average_cost_per_day": {"$lte": budget_per_day * 1.2}  # Allow 20% buffer
+        }).to_list(length=None)
+        
+        if not suitable_destinations:
+            raise HTTPException(status_code=404, detail="No destinations found within budget")
+        
+        # Convert to Destination objects and pick one randomly
+        import random
+        destination_data = random.choice(suitable_destinations)
+        destination = Destination(**destination_data)
+        
+        # Search for flights
+        departure_str = preferences.departure_date.strftime('%Y-%m-%d')
+        return_str = preferences.return_date.strftime('%Y-%m-%d') if preferences.return_date else None
+        
+        flights = await search_flights(
+            origin=preferences.origin,
+            destination=destination.airport_code,
+            departure_date=departure_str,
+            return_date=return_str,
+            passengers=preferences.passengers,
+            cabin_class=preferences.cabin_class
+        )
+        
+        # Search for hotels
+        check_in = preferences.departure_date.strftime('%Y-%m-%d')
+        check_out = preferences.return_date.strftime('%Y-%m-%d') if preferences.return_date else (preferences.departure_date.replace(day=preferences.departure_date.day + 3)).strftime('%Y-%m-%d')
+        
+        hotels = await search_hotels(
+            city_code=destination.airport_code[:2] + destination.city[:1],  # Simple city code approximation
+            check_in=check_in,
+            check_out=check_out
+        )
+        
+        # Get weather info
+        weather = await get_weather_info(destination.city)
+        
+        # Calculate estimated total cost
+        flight_cost = min([f.price for f in flights]) if flights else 800
+        hotel_cost = min([h.price for h in hotels]) if hotels else 100
+        days = (preferences.return_date - preferences.departure_date).days if preferences.return_date else 3
+        daily_cost = destination.average_cost_per_day * days
+        
+        total_cost = flight_cost + hotel_cost + daily_cost
+        
+        return TripSuggestion(
+            destination=destination,
+            flights=flights,
+            hotels=hotels,
+            weather=weather,
+            estimated_total_cost=total_cost,
+            days_available=days
+        )
+        
+    except Exception as e:
+        logging.error(f"Error generating trip suggestion: {e}")
+        raise HTTPException(status_code=500, detail="Error generating trip suggestion")
+
+@api_router.get("/destinations", response_model=List[Destination])
+async def get_all_destinations():
+    """Get all available destinations"""
+    try:
+        destinations = await db.destinations.find().to_list(length=None)
+        return [Destination(**dest) for dest in destinations]
+    except Exception as e:
+        logging.error(f"Error fetching destinations: {e}")
+        raise HTTPException(status_code=500, detail="Error fetching destinations")
+
+@api_router.get("/flights")
+async def search_flights_endpoint(
+    origin: str = Query(..., description="Origin airport code"),
+    destination: str = Query(..., description="Destination airport code"),
+    departure_date: str = Query(..., description="Departure date (YYYY-MM-DD)"),
+    return_date: Optional[str] = Query(None, description="Return date (YYYY-MM-DD)"),
+    passengers: int = Query(1, description="Number of passengers"),
+    cabin_class: str = Query("ECONOMY", description="Cabin class")
+):
+    """Search for flights between two cities"""
+    try:
+        flights = await search_flights(origin, destination, departure_date, return_date, passengers, cabin_class)
+        return {"flights": flights}
+    except Exception as e:
+        logging.error(f"Flight search endpoint error: {e}")
+        raise HTTPException(status_code=500, detail="Error searching flights")
+
+@api_router.get("/hotels")
+async def search_hotels_endpoint(
+    city_code: str = Query(..., description="City code"),
+    check_in: str = Query(..., description="Check-in date (YYYY-MM-DD)"),
+    check_out: str = Query(..., description="Check-out date (YYYY-MM-DD)")
+):
+    """Search for hotels in a city"""
+    try:
+        hotels = await search_hotels(city_code, check_in, check_out)
+        return {"hotels": hotels}
+    except Exception as e:
+        logging.error(f"Hotel search endpoint error: {e}")
+        raise HTTPException(status_code=500, detail="Error searching hotels")
+
+@api_router.get("/weather/{city}")
+async def get_weather_endpoint(city: str):
+    """Get weather information for a city"""
+    try:
+        weather = await get_weather_info(city)
+        if not weather:
+            raise HTTPException(status_code=404, detail="Weather data not available for this city")
+        return weather
+    except Exception as e:
+        logging.error(f"Weather endpoint error: {e}")
+        raise HTTPException(status_code=500, detail="Error fetching weather data")
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -69,6 +408,11 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+@app.on_event("startup")
+async def startup_event():
+    await initialize_destinations()
+    logger.info("Travel API started successfully")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

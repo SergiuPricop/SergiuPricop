@@ -1,52 +1,497 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import './App.css';
+import axios from 'axios';
+import { Calendar } from './components/ui/calendar';
+import { Button } from './components/ui/button';
+import { Input } from './components/ui/input';
+import { Label } from './components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
+import { Badge } from './components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select';
+import { Separator } from './components/ui/separator';
+import { toast } from 'sonner';
+import { Toaster } from './components/ui/sonner';
+import { MapPin, Plane, Calendar as CalendarIcon, Users, DollarSign, Star, Clock, Thermometer, Wind, Droplets } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+function App() {
+  const [formData, setFormData] = useState({
+    budget: '',
+    origin: '',
+    passengers: 1,
+    cabinClass: 'ECONOMY',
+    tripType: 'ROUND_TRIP'
+  });
+  
+  const [departureDate, setDepartureDate] = useState();
+  const [returnDate, setReturnDate] = useState();
+  const [isLoading, setIsLoading] = useState(false);
+  const [tripSuggestion, setTripSuggestion] = useState(null);
+  const [showCalendars, setShowCalendars] = useState({ departure: false, return: false });
+
+  const handleInputChange = (name, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleFindTrip = async () => {
+    if (!formData.budget || !formData.origin || !departureDate) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    setIsLoading(true);
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const requestData = {
+        budget: parseFloat(formData.budget),
+        departure_date: departureDate.toISOString().split('T')[0],
+        return_date: returnDate ? returnDate.toISOString().split('T')[0] : null,
+        origin: formData.origin.toUpperCase(),
+        passengers: formData.passengers,
+        cabin_class: formData.cabinClass,
+        trip_type: formData.tripType
+      };
+
+      const response = await axios.post(`${API}/random-destination`, requestData);
+      setTripSuggestion(response.data);
+      toast.success('Perfect trip found for you!');
+    } catch (error) {
+      console.error('Error finding trip:', error);
+      toast.error('Unable to find a trip. Please try again with different preferences.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const formatPrice = (price, currency = 'USD') => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency
+    }).format(price);
+  };
+
+  const formatDuration = (duration) => {
+    if (!duration) return '';
+    return duration.replace('PT', '').replace('H', 'h ').replace('M', 'm');
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-orange-50">
+      <Toaster />
+      
+      {/* Header */}
+      <header className="bg-white/80 backdrop-blur-md border-b border-blue-100 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-orange-500 rounded-xl flex items-center justify-center">
+                <Plane className="w-6 h-6 text-white" />
+              </div>
+              <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-orange-500 bg-clip-text text-transparent">
+                LuckyTrip
+              </h1>
+            </div>
+            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+              Discover Amazing Destinations
+            </Badge>
+          </div>
+        </div>
       </header>
-    </div>
-  );
-};
 
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        {/* Hero Section */}
+        <div className="text-center mb-12">
+          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+            Find Your Perfect
+            <span className="bg-gradient-to-r from-blue-600 to-orange-500 bg-clip-text text-transparent"> Adventure</span>
+          </h2>
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            Tell us your budget and preferences, and we'll suggest amazing destinations with real-time flights, hotels, and weather information
+          </p>
+        </div>
+
+        {/* Search Form */}
+        <Card className="mb-8 shadow-xl bg-white/70 backdrop-blur-sm border-0">
+          <CardHeader className="bg-gradient-to-r from-blue-600 to-orange-500 text-white rounded-t-lg">
+            <CardTitle className="text-2xl flex items-center gap-2">
+              <MapPin className="w-6 h-6" />
+              Plan Your Dream Trip
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+              
+              {/* Budget */}
+              <div className="space-y-2">
+                <Label htmlFor="budget" className="text-sm font-medium flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-green-600" />
+                  Total Budget (USD)
+                </Label>
+                <Input
+                  id="budget"
+                  type="number"
+                  placeholder="e.g., 2000"
+                  value={formData.budget}
+                  onChange={(e) => handleInputChange('budget', e.target.value)}
+                  className="border-blue-200 focus:border-blue-500"
+                />
+              </div>
+
+              {/* Origin */}
+              <div className="space-y-2">
+                <Label htmlFor="origin" className="text-sm font-medium flex items-center gap-2">
+                  <Plane className="w-4 h-4 text-blue-600" />
+                  From (Airport Code)
+                </Label>
+                <Input
+                  id="origin"
+                  placeholder="e.g., JFK, LAX, ORD"
+                  value={formData.origin}
+                  onChange={(e) => handleInputChange('origin', e.target.value)}
+                  className="border-blue-200 focus:border-blue-500"
+                />
+              </div>
+
+              {/* Passengers */}
+              <div className="space-y-2">
+                <Label htmlFor="passengers" className="text-sm font-medium flex items-center gap-2">
+                  <Users className="w-4 h-4 text-purple-600" />
+                  Passengers
+                </Label>
+                <Select value={formData.passengers.toString()} onValueChange={(value) => handleInputChange('passengers', parseInt(value))}>
+                  <SelectTrigger className="border-blue-200 focus:border-blue-500">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1,2,3,4,5,6,7,8].map(num => (
+                      <SelectItem key={num} value={num.toString()}>{num} {num === 1 ? 'Passenger' : 'Passengers'}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Departure Date */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4 text-orange-600" />
+                  Departure Date
+                </Label>
+                <div className="relative">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal border-blue-200 hover:border-blue-500"
+                    onClick={() => setShowCalendars(prev => ({ ...prev, departure: !prev.departure }))}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {departureDate ? departureDate.toDateString() : "Select departure date"}
+                  </Button>
+                  {showCalendars.departure && (
+                    <div className="absolute top-full left-0 z-50 mt-2 bg-white rounded-lg shadow-xl border p-3">
+                      <Calendar
+                        selected={departureDate}
+                        onSelect={(date) => {
+                          setDepartureDate(date);
+                          setShowCalendars(prev => ({ ...prev, departure: false }));
+                        }}
+                        disabled={(date) => date < new Date()}
+                        initialFocus
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Return Date */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4 text-orange-600" />
+                  Return Date (Optional)
+                </Label>
+                <div className="relative">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal border-blue-200 hover:border-blue-500"
+                    onClick={() => setShowCalendars(prev => ({ ...prev, return: !prev.return }))}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {returnDate ? returnDate.toDateString() : "Select return date"}
+                  </Button>
+                  {showCalendars.return && (
+                    <div className="absolute top-full left-0 z-50 mt-2 bg-white rounded-lg shadow-xl border p-3">
+                      <Calendar
+                        selected={returnDate}
+                        onSelect={(date) => {
+                          setReturnDate(date);
+                          setShowCalendars(prev => ({ ...prev, return: false }));
+                        }}
+                        disabled={(date) => date < (departureDate || new Date())}
+                        initialFocus
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Cabin Class */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium flex items-center gap-2">
+                  <Star className="w-4 h-4 text-yellow-600" />
+                  Cabin Class
+                </Label>
+                <Select value={formData.cabinClass} onValueChange={(value) => handleInputChange('cabinClass', value)}>
+                  <SelectTrigger className="border-blue-200 focus:border-blue-500">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ECONOMY">Economy</SelectItem>
+                    <SelectItem value="PREMIUM_ECONOMY">Premium Economy</SelectItem>
+                    <SelectItem value="BUSINESS">Business</SelectItem>
+                    <SelectItem value="FIRST">First Class</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+            </div>
+
+            <Button 
+              onClick={handleFindTrip}
+              disabled={isLoading}
+              className="w-full md:w-auto bg-gradient-to-r from-blue-600 to-orange-500 hover:from-blue-700 hover:to-orange-600 text-white font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300"
+            >
+              {isLoading ? (
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Finding Your Perfect Trip...
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-5 h-5" />
+                  Find My Lucky Trip
+                </div>
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Trip Suggestion Results */}
+        {tripSuggestion && (
+          <div className="space-y-6">
+            
+            {/* Destination Overview */}
+            <Card className="shadow-xl bg-white/80 backdrop-blur-sm border-0 overflow-hidden">
+              <div className="bg-gradient-to-r from-blue-600 to-orange-500 text-white p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-3xl font-bold mb-2">
+                      {tripSuggestion.destination.city}, {tripSuggestion.destination.country}
+                    </h3>
+                    <p className="text-blue-100 text-lg">
+                      {tripSuggestion.destination.description}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold">
+                      {formatPrice(tripSuggestion.estimated_total_cost)}
+                    </div>
+                    <div className="text-blue-100">Estimated Total</div>
+                  </div>
+                </div>
+              </div>
+              
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                      <MapPin className="w-5 h-5 text-blue-600" />
+                      Popular Attractions
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {tripSuggestion.destination.popular_attractions.map((attraction, index) => (
+                        <Badge key={index} variant="secondary" className="bg-blue-50 text-blue-700">
+                          {attraction}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                      <CalendarIcon className="w-5 h-5 text-orange-600" />
+                      Best Time to Visit
+                    </h4>
+                    <p className="text-gray-600">{tripSuggestion.destination.best_time_to_visit}</p>
+                    <p className="text-sm text-gray-500 mt-2">
+                      Average daily cost: {formatPrice(tripSuggestion.destination.average_cost_per_day)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Weather Information */}
+            {tripSuggestion.weather && (
+              <Card className="shadow-lg bg-gradient-to-r from-cyan-50 to-blue-50 border-cyan-200">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-cyan-800">
+                    <Thermometer className="w-5 h-5" />
+                    Current Weather
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-cyan-700">
+                        {Math.round(tripSuggestion.weather.temperature)}°C
+                      </div>
+                      <div className="text-sm text-cyan-600">Temperature</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-semibold text-cyan-700">
+                        {tripSuggestion.weather.description}
+                      </div>
+                      <div className="text-sm text-cyan-600">Conditions</div>
+                    </div>
+                    <div className="text-center flex flex-col items-center">
+                      <div className="flex items-center gap-1">
+                        <Droplets className="w-4 h-4 text-cyan-600" />
+                        <span className="text-lg font-semibold text-cyan-700">
+                          {tripSuggestion.weather.humidity}%
+                        </span>
+                      </div>
+                      <div className="text-sm text-cyan-600">Humidity</div>
+                    </div>
+                    <div className="text-center flex flex-col items-center">
+                      <div className="flex items-center gap-1">
+                        <Wind className="w-4 h-4 text-cyan-600" />
+                        <span className="text-lg font-semibold text-cyan-700">
+                          {tripSuggestion.weather.wind_speed} km/h
+                        </span>
+                      </div>
+                      <div className="text-sm text-cyan-600">Wind Speed</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Flights */}
+            {tripSuggestion.flights && tripSuggestion.flights.length > 0 && (
+              <Card className="shadow-lg">
+                <CardHeader className="bg-gradient-to-r from-green-500 to-teal-500 text-white">
+                  <CardTitle className="flex items-center gap-2">
+                    <Plane className="w-5 h-5" />
+                    Available Flights
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    {tripSuggestion.flights.map((flight, index) => (
+                      <div key={flight.id} className="border border-gray-200 rounded-lg p-4 hover:border-green-300 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <div className="text-center">
+                              <div className="font-semibold text-gray-900">
+                                {new Date(flight.departure_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                              </div>
+                              <div className="text-sm text-gray-500">{flight.origin}</div>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 text-gray-400">
+                              <div className="w-4 h-px bg-gray-300"></div>
+                              <Plane className="w-4 h-4" />
+                              <div className="w-4 h-px bg-gray-300"></div>
+                            </div>
+                            
+                            <div className="text-center">
+                              <div className="font-semibold text-gray-900">
+                                {new Date(flight.arrival_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                              </div>
+                              <div className="text-sm text-gray-500">{flight.destination}</div>
+                            </div>
+                            
+                            <div className="text-center">
+                              <div className="flex items-center gap-1 text-sm text-gray-600">
+                                <Clock className="w-4 h-4" />
+                                {formatDuration(flight.duration)}
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                {flight.stops === 0 ? 'Direct' : `${flight.stops} stops`}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="text-right">
+                            <div className="text-2xl font-bold text-green-600">
+                              {formatPrice(flight.price, flight.currency)}
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              {flight.airline}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Hotels */}
+            {tripSuggestion.hotels && tripSuggestion.hotels.length > 0 && (
+              <Card className="shadow-lg">
+                <CardHeader className="bg-gradient-to-r from-purple-500 to-pink-500 text-white">
+                  <CardTitle className="flex items-center gap-2">
+                    <MapPin className="w-5 h-5" />
+                    Recommended Hotels
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {tripSuggestion.hotels.map((hotel, index) => (
+                      <div key={hotel.id} className="border border-gray-200 rounded-lg p-4 hover:border-purple-300 transition-colors">
+                        <div className="space-y-3">
+                          <div>
+                            <h4 className="font-semibold text-gray-900 truncate">{hotel.name}</h4>
+                            {hotel.rating && (
+                              <div className="flex items-center gap-1 mt-1">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star 
+                                    key={i} 
+                                    className={`w-4 h-4 ${i < hotel.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} 
+                                  />
+                                ))}
+                                <span className="text-sm text-gray-600 ml-1">({hotel.rating})</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div className="text-sm text-gray-600">
+                            {hotel.address}
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <div className="text-lg font-bold text-purple-600">
+                              {formatPrice(hotel.price, hotel.currency)}
+                            </div>
+                            <div className="text-sm text-gray-500">per night</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+          </div>
+        )}
+
+      </div>
     </div>
   );
 }
