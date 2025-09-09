@@ -474,25 +474,27 @@ async def get_random_destination(preferences: TravelPreferences):
                     else:
                         return price
                 
-                # Filter flights and hotels within budget constraints
-                affordable_flights = []
+                # Convert all flights and hotels to GBP for consistent comparison
+                gbp_flights = []
                 for flight in flights:
                     gbp_price = convert_to_gbp(flight.price, flight.currency)
-                    if gbp_price < max_budget * 0.6:  # Flights shouldn't exceed 60% of budget
-                        flight_copy = flight.copy()
-                        flight_copy.price = gbp_price
-                        flight_copy.currency = 'GBP'
-                        affordable_flights.append(flight_copy)
+                    flight_copy = flight.copy()
+                    flight_copy.price = gbp_price
+                    flight_copy.currency = 'GBP'
+                    gbp_flights.append(flight_copy)
                 
-                affordable_hotels = []
+                gbp_hotels = []
                 for hotel in hotels:
                     gbp_price = convert_to_gbp(hotel.price, hotel.currency)
-                    total_hotel_cost = gbp_price * days
-                    if total_hotel_cost < max_budget * 0.5:  # Hotels shouldn't exceed 50% of budget
-                        hotel_copy = hotel.copy()
-                        hotel_copy.price = gbp_price
-                        hotel_copy.currency = 'GBP'
-                        affordable_hotels.append(hotel_copy)
+                    hotel_copy = hotel.copy()
+                    hotel_copy.price = gbp_price
+                    hotel_copy.currency = 'GBP'
+                    gbp_hotels.append(hotel_copy)
+                
+                # If we have no flights or hotels, continue to next destination
+                if not gbp_flights or not gbp_hotels:
+                    logging.warning(f"No flights or hotels found for {destination.city}")
+                    continue
                 
                 if not affordable_flights or not affordable_hotels:
                     continue  # Try next destination
