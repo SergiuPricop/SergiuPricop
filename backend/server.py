@@ -861,11 +861,22 @@ class BookingConfirmation(BaseModel):
     
 @api_router.post("/book-trip", response_model=BookingConfirmation)
 async def book_trip(booking: BookingRequest):
-    """Process trip booking with selected flight and hotel"""
+    """Process trip booking with payment and selected flight/hotel"""
     try:
-        # In a real app, this would process payment and create bookings
-        # For now, we'll just return a confirmation
+        # Validate required fields
+        if not booking.user_email:
+            raise HTTPException(status_code=400, detail="Email is required")
         
+        if not booking.payment_method:
+            raise HTTPException(status_code=400, detail="Payment method is required")
+        
+        if not booking.total_amount or booking.total_amount <= 0:
+            raise HTTPException(status_code=400, detail="Valid payment amount is required")
+        
+        # Process payment first
+        payment_confirmation = await process_payment(booking.payment_method, booking.total_amount)
+        
+        # Create booking after successful payment
         booking_id = str(uuid.uuid4())
         confirmation_number = f"LT{datetime.now().strftime('%Y%m%d')}{booking_id[:8].upper()}"
         
@@ -878,16 +889,20 @@ async def book_trip(booking: BookingRequest):
             user_email=booking.user_email,
             booking_date=datetime.now(timezone.utc).isoformat(),
             confirmation_number=confirmation_number,
-            message="Your trip has been booked successfully! Confirmation details will be sent to your email.",
-            estimated_total_cost=0.0  # Will be calculated based on selections
+            message="Your trip has been booked and payment processed successfully! Confirmation details will be sent to your email.",
+            estimated_total_cost=booking.total_amount,
+            payment_confirmation=payment_confirmation
         )
         
         # Store booking in database (for demonstration)
         booking_dict = booking_confirmation.dict()
         await db.bookings.insert_one(booking_dict)
         
+        logging.info(f"Booking created successfully: {booking_id}")
         return booking_confirmation
         
+    except HTTPException:
+        raise
     except Exception as e:
         logging.error(f"Booking error: {e}")
         raise HTTPException(status_code=500, detail="Error processing booking")
