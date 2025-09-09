@@ -523,7 +523,7 @@ async def create_budget_friendly_trip(destination_data: dict, preferences: Trave
     weather = None
     try:
         weather = await get_weather_info(destination.city)
-    except:
+    except Exception:
         pass
     
     # Sort by price
