@@ -629,6 +629,93 @@ function App() {
               </Card>
             )}
 
+            {/* Booking Section */}
+            {selectedFlight && selectedHotel && (
+              <Card className="shadow-lg bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200">
+                <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white">
+                  <CardTitle className="flex items-center gap-2">
+                    <Star className="w-5 h-5" />
+                    Complete Your Booking
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <div className="space-y-6">
+                    {/* Selection Summary */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <h4 className="font-semibold text-gray-900">Selected Flight</h4>
+                        <div className="p-3 bg-green-50 rounded-lg border border-green-200">
+                          <div className="text-sm text-gray-600">
+                            {selectedFlight.airline} • {new Date(selectedFlight.departure_time).toLocaleDateString()}
+                          </div>
+                          <div className="font-semibold text-green-700">
+                            {selectedFlight.origin} → {selectedFlight.destination}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            {formatPrice(selectedFlight.price, selectedFlight.currency)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <h4 className="font-semibold text-gray-900">Selected Hotel</h4>
+                        <div className="p-3 bg-purple-50 rounded-lg border border-purple-200">
+                          <div className="font-semibold text-purple-700">
+                            {selectedHotel.name}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            {selectedHotel.rating && `${selectedHotel.rating}⭐ • `}
+                            {formatPrice(selectedHotel.price, selectedHotel.currency)} per night
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Total Cost */}
+                    <div className="border-t pt-4">
+                      <div className="flex justify-between items-center text-xl font-bold">
+                        <span>Total Trip Cost:</span>
+                        <span className="text-amber-600">
+                          {formatPrice(
+                            selectedFlight.price + selectedHotel.price * tripSuggestion.days_available,
+                            'USD'
+                          )}
+                        </span>
+                      </div>
+                      <div className="text-sm text-gray-500 mt-1">
+                        Flight + {tripSuggestion.days_available} nights accommodation
+                      </div>
+                    </div>
+
+                    {/* Email Input and Book Button */}
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="email" className="text-sm font-medium">
+                          Email Address (for booking confirmation)
+                        </Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          placeholder="your.email@example.com"
+                          value={userEmail}
+                          onChange={(e) => setUserEmail(e.target.value)}
+                          className="mt-1"
+                        />
+                      </div>
+
+                      <Button 
+                        onClick={handleBookTrip}
+                        className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold py-3 px-8 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300"
+                      >
+                        <Star className="w-5 h-5 mr-2" />
+                        Book This Amazing Trip!
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
           </div>
         )}
 
