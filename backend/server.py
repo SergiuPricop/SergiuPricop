@@ -405,7 +405,7 @@ async def create_budget_friendly_trip(destination_data: dict, preferences: Trave
         image_url = await get_destination_image(destination.city, destination.country)
         if image_url:
             destination.image_url = image_url
-    except:
+    except Exception:
         pass
     
     # Currency conversion function
