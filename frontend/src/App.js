@@ -252,7 +252,7 @@ function App() {
             <span className="bg-gradient-to-r from-blue-600 to-orange-500 bg-clip-text text-transparent"> Adventure</span>
           </h2>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Tell us your budget and preferences, and we'll suggest amazing destinations with real-time flights, hotels, and weather information
+            Tell us your budget in GBP and we'll automatically detect your nearest airport, then suggest amazing destinations with real-time flights, hotels, and weather information
           </p>
         </div>
 
