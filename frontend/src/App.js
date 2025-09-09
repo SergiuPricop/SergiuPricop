@@ -34,6 +34,8 @@ function App() {
   const [selectedHotel, setSelectedHotel] = useState(null);
   const [showBookingForm, setShowBookingForm] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  const [userLocation, setUserLocation] = useState(null);
 
   const handleInputChange = (name, value) => {
     setFormData(prev => ({
