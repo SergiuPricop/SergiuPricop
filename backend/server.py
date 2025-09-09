@@ -80,6 +80,7 @@ class Destination(BaseModel):
     average_cost_per_day: float
     popular_attractions: List[str]
     best_time_to_visit: str
+    image_url: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class TripSuggestion(BaseModel):
